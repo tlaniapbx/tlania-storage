@@ -12,12 +12,17 @@ HELPER=/usr/share/issabel/privileged/storage
 DEVICE_RE='^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$'
 
 write_error() {
+    # REQUEST_DIR is 1770 root:asterisk (sticky): asterisk cannot rename or
+    # replace root-owned files there, so the temporary file and the renamed
+    # "error" stay ours until the final chown -h hands "error" to asterisk
+    # (the web module reads and removes it). mv -T replaces an "error"
+    # symlink planted by asterisk instead of following it.
     local tmp
     tmp=$(mktemp "$REQUEST_DIR/.error.XXXXXX") || return 1
     printf '%s\n' "$1" >"$tmp"
-    chown asterisk:asterisk -- "$tmp" 2>/dev/null
     chmod 0640 -- "$tmp"
-    mv -f -- "$tmp" "$REQUEST_DIR/error"
+    mv -fT -- "$tmp" "$REQUEST_DIR/error" || return 1
+    chown -h asterisk:asterisk -- "$REQUEST_DIR/error" 2>/dev/null
 }
 
 # Prints the device of request file $1, or fails when it is not acceptable.
@@ -26,7 +31,9 @@ read_request() {
     [ -f "$1" ] && [ ! -L "$1" ] || return 1
     size=$(stat -c %s -- "$1") || return 1
     [ "$size" -le 32 ] || return 1
-    device=$(head -c 32 -- "$1") || return 1
+    # no-follow, non-blocking read: a symlink or FIFO swapped in after the
+    # checks above is refused instead of followed or waited on
+    device=$(dd if="$1" bs=32 count=1 iflag=nofollow,nonblock status=none) || return 1
     [[ $device =~ $DEVICE_RE ]] || return 1
     printf '%s' "$device"
 }

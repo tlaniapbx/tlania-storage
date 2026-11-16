@@ -282,6 +282,20 @@ sdc1'; do
     run_handler
     ok "handler: helper error reported" eval '[ -f "$REQ/error" ] && [ ! -L "$REQ/error" ] && grep -q boom "$REQ/error"'
     ok "handler: error written without following a symlink" [ "$(cat "$SCRATCH/victim")" = keep ]
+
+    # "error" planted as a symlink to a directory: mv -T replaces the link
+    # instead of dropping the report into the directory (verifier probe A)
+    reset
+    rm -rf "$REQ/error" "$SCRATCH/outside"
+    mkdir "$SCRATCH/outside"
+    ln -s "$SCRATCH/outside" "$REQ/error"
+    printf 'sdb9\n' >"$REQ/umount"
+    run_handler
+    ok "handler: error not dropped into a symlinked directory" eval '[ -z "$(ls -A "$SCRATCH/outside")" ] && [ -f "$REQ/error" ] && [ ! -L "$REQ/error" ]'
+    # a FIFO request is refused without blocking
+    reset
+    rm -f "$REQ/mount"; mkfifo "$REQ/mount"
+    ok "handler: FIFO request refused without hanging" eval 'timeout 5 bash -c "$(declare -f run_handler); run_handler" >/dev/null 2>&1; [ $? -ne 124 ] && none_of helper'
 else
     fail "request handler exists (setup/usr/libexec/issabel-storage/storage.sh)"
 fi

@@ -52,7 +52,7 @@ check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.pa
 check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: Release 2" grep -Eq '^Release:[[:space:]]*2$' "$SPEC"
+check "spec: Release 3" grep -Eq '^Release:[[:space:]]*3$' "$SPEC"
 check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
 
 # --- spec: %files ---
@@ -66,7 +66,7 @@ check "%files: preset enabling storage.path" grep -Fxq '%{_presetdir}/90-issabel
 check "%files: owns the web module" grep -Fxq '/var/www/html/modules/storage' <<<"$FILES"
 check "%files: root helper 0755 root" grep -Fxq '%attr(0755, root, root) %{_datadir}/issabel/privileged/storage' <<<"$FILES"
 check "%files: request directory owned by the package, writable by asterisk" \
-    grep -Fxq '%dir %attr(0770, root, asterisk) %{_datadir}/issabel/storage' <<<"$FILES"
+    grep -Fxq '%dir %attr(1770, root, asterisk) %{_datadir}/issabel/storage' <<<"$FILES"
 check "%files: owns its module_installer directory only" \
     grep -Fxq '/usr/share/issabel/module_installer/%{name}-%{version}-%{release}' <<<"$FILES"
 check "preset: enables storage.path" grep -Fxq 'enable storage.path' "$REPO/setup/usr/lib/systemd/system-preset/90-issabel-storage.preset"

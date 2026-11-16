@@ -3,7 +3,7 @@
 Summary: Issabel Storage
 Name: issabel-storage
 Version: 4.0.0
-Release: 2
+Release: 3
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -93,16 +93,21 @@ fi
 %{_unitdir}/storage.path
 %{_unitdir}/storage.service
 %{_presetdir}/90-issabel-storage.preset
-%dir %attr(0770, root, asterisk) %{_datadir}/issabel/storage
+%dir %attr(1770, root, asterisk) %{_datadir}/issabel/storage
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-3
+- Request directory 1770 (sticky): the root request handler's error file
+  cannot be redirected through asterisk-planted symlinks; requests read
+  without following links or blocking on FIFOs.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-2
 - Port to AlmaLinux 10 and PHP 8.5: units in %%{_unitdir} enabled through
   a preset and handled with the systemd scriptlet macros, request handler
   in %%{_libexecdir}, EL10 requirements (parted, dosfstools, e2fsprogs,
   rsync, util-linux, systemd-udev), %%files owns only the package's files
-  and the request directory (root:asterisk 0770).
+  and the request directory (root:asterisk 1770).
 - Security: device names allowlisted (sdX[N], mmcblkN[pM]) in the web
   module, the request handler and the root helper; commands run with
   argument vectors (proc_open, no shell, no backticks); only USB/SD disks
