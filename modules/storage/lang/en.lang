@@ -28,5 +28,12 @@ $arrLangModule=array(
 "Used"     => "Used",
 "Type"     => "Type",
 "Action"   => "Action",
+"Invalid request token, reload the page and try again" => "Invalid request token, reload the page and try again",
+"Invalid device" => "Invalid device",
+"Invalid format" => "Invalid format",
+"Permission denied" => "Permission denied",
+"Could not format" => "Could not format",
+"Could not queue the request" => "Could not queue the request",
+"Invalid action" => "Invalid action",
 );
 ?>

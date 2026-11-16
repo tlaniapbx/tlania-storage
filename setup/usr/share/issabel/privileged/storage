@@ -1,6 +1,6 @@
 #!/bin/bash
 # +----------------------------------------------------------------------+
-# | Issabel version 4.0                                                  |
+# | Issabel version 5.0                                                  |
 # | http://www.issabel.org                                               |
 # +----------------------------------------------------------------------+
 # | Copyright (c) 2018 Issabel Foundation                                |
@@ -15,251 +15,367 @@
 # | the License for the specific language governing rights and           |
 # | limitations under the License.                                       |
 # +----------------------------------------------------------------------+
-# $Id: storage, Sat 01 Dec 2018 04:11:09 PM EST, nicolas@issabel.com
+#
+# Root helper of the storage module, run through issabel-helper (sudo) or by
+# storage.service. Every argument comes from the web interface and is
+# untrusted: the device must match DEVICE_RE, the filesystem must be in the
+# allowlist, every command gets its arguments as separate words (no eval, no
+# sed with interpolated values) and only USB or SD disks that do not hold the
+# system are touched.
+#
+# Usage: storage -l
+#        storage -a format -d <disk> [-f vfat|ext4]
+#        storage -a mount  -d <partition>
+#        storage -a umount -d <partition>
+# Exit status: 0 on success, 1 on any error (message on stderr).
 
-PARSED_OPTIONS=$(getopt -n "$0"  -o a:hld:f: --long "action:,help,list,device:,format:"  -- "$@")
+SPOOL=/var/spool/asterisk
+FSTAB=/etc/fstab
+FSTAB_BACKUP=/etc/fstab.issabel-storage.bak
+STAGE_PARENT=/run
+SWAPS=/proc/swaps
+DEVICE_RE='^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$'
+SPOOL_DIRS=(dictate meetme monitor outgoing system tmp voicemail)
+SYSTEM_MOUNTS=(/ /boot /boot/efi /usr /var /home)
 
-function parse_args {
-        if [ $? -ne 0 ];
-        then
-                >&2 echo "ERROR getting args"
-                exit 1
-        fi
-        eval set -- "$PARSED_OPTIONS"
+die() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
 
-        while true
-        do
-                case "$1" in
-                -h|--help)
-                        print_usage
-                        shift;;
-                -l|--list)
-                        print_list
-                        exit
-                        shift;;
-                -a|--action)
-                        if [ -n "$2" ];
-                        then
-                            ACTION=$2
-                        else
-                            >&2 echo "ERROR: No action specified"
-                            exit 1
-                        fi
-                        shift 2;;
-                -d|--device)
-                        if [ -n "$2" ];
-                        then
-                            DEVICE=$2
-                        else
-                            >&2 echo "ERROR: No device specified"
-                            exit 1
-                        fi
-                        shift 2;;
-                -f|--format)
-                        if [ -n "$2" ];
-                        then
-                             FORMAT=$2
-                        else
-                             >&2 echo "ERROR: No format specified"
-                             exit 1
-                        fi
-                        shift 2;;
-                 --)
-                        shift
-                        break;;
-                 *)
-                        >&2 echo "Invalid option $1"
-                        print_usage
-                        exit 1 ;;
-                esac
+valid_device() {
+    case $1 in
+        '' | *$'\n'*) return 1 ;;
+    esac
+    [[ $1 =~ $DEVICE_RE ]]
+}
+
+# Name of the first partition of a disk: sdb -> sdb1, mmcblk0 -> mmcblk0p1
+partition_name() {
+    case $1 in
+        mmcblk*) printf '%sp1' "$1" ;;
+        *) printf '%s1' "$1" ;;
+    esac
+}
+
+# disk, part or empty
+device_type() {
+    lsblk -ndo TYPE "/dev/$1" 2>/dev/null | head -n 1 | tr -d '[:space:]'
+}
+
+# Whole disk holding device $1 (itself when it is a disk)
+disk_of() {
+    local type parent
+    type=$(device_type "$1")
+    case $type in
+        disk) printf '%s' "$1" ;;
+        part)
+            parent=$(lsblk -ndo PKNAME "/dev/$1" 2>/dev/null | head -n 1 | tr -d '[:space:]')
+            valid_device "$parent" && printf '%s' "$parent"
+            ;;
+    esac
+}
+
+# USB disks and SD cards only (udev properties of the whole disk)
+is_removable() {
+    local props key value
+    props=$(udevadm info --query=property "--name=/dev/$1" 2>/dev/null) || return 1
+    while IFS='=' read -r key value; do
+        case $key in
+            ID_BUS) [ "$value" = usb ] && return 0 ;;
+            ID_PATH_TAG) [[ $value == *_sd* ]] && return 0 ;;
+            ID_DRIVE_FLASH_SD) [ "$value" = 1 ] && return 0 ;;
+        esac
+    done <<<"$props"
+    return 1
+}
+
+# Disks holding the root filesystem, the other system mounts or active swap
+system_disks() {
+    local mp src name type
+    {
+        for mp in "${SYSTEM_MOUNTS[@]}"; do
+            findmnt -rnvo SOURCE "$mp" 2>/dev/null
         done
-}
-
-function set_drive_bus {
-    # returns bus for storage, either USB or SD
-    local BUS=''
-    udevadm info --query=all --name=$1 | grep ID_BUS | grep usb >/dev/null
-    if [ $? -eq 0 ]; then
-        BUS='usb'
-    else
-        udevadm info --query=all --name=$1 | grep ID_PATH_TAG | grep _sd >/dev/null
-        if [ $? -eq 0 ]; then
-            BUS='sd'
+        if [ -r "$SWAPS" ]; then
+            while read -r src _; do
+                case $src in /dev/*) printf '%s\n' "$src" ;; esac
+            done <"$SWAPS"
         fi
-    fi
-    echo "$BUS"
-}
-
-function print_list {
-    lsblk -ln | egrep -v 'mmcblk1rpmb|mmcblk1boot0|mmcblk1boot1' | while read LINE; do 
-        DEV=`echo $LINE | awk '{print $1}'`;
-        BUS=$(set_drive_bus $DEV)
-        if [ "$BUS" = "usb" ] || [ "$BUS" = "sd" ] ; then
-            TYPE=''
-            for PART in `lsblk -ln | grep ^$DEV | grep part | awk '{print $1}'`
-            do
-                #echo "parted -m /dev/$PART print 2>/dev/null| tail -n 1 | awk -F\: '{ print $5}'"
-                PT=`parted -m /dev/$PART print 2>/dev/null| tail -n 1 | awk -F\: '{ print $5}'`
-                TYPE="$TYPE,$PT"
-            done
-            TYPE="${TYPE:1}"
-            echo "$TYPE $LINE"
-        fi
+    } | while read -r src; do
+        case $src in /dev/*) ;; *) continue ;; esac
+        lsblk -nsro NAME,TYPE "$src" 2>/dev/null | while read -r name type; do
+            [ "$type" = disk ] && printf '%s\n' "$name"
+        done
     done
 }
 
-function print_usage {
-    echo -e "Perform storage actions"
-    echo -e "-a/--action [format|mount|umount]\t\t\t\t Action to perform over storage"
-    echo -e "-d/--device <device>\t\t\t\t Device to perform action on"
-    echo -e "-f/--format [vfat|ext4]\t\t\t\t format to use when action is format"
+is_system_disk() {
+    local name
+    while read -r name; do
+        [ "$name" = "$1" ] && return 0
+    done < <(system_disks)
+    return 1
 }
 
-function perform_action {
+# Every mount point of the device and its children, one per line
+mountpoints_of() {
+    lsblk -nro MOUNTPOINT "/dev/$1" 2>/dev/null | while IFS= read -r mp; do
+        [ -n "$mp" ] && printf '%s\n' "$mp"
+    done
+}
 
-    if [ "$DEVICE" == "" ]; then
-        print_usage
-        exit
+# Validates $DEVICE and sets DISK; refuses anything that is not a removable,
+# non-system disk.
+check_device() {
+    valid_device "$DEVICE" || die "Invalid device"
+    DEVTYPE=$(device_type "$DEVICE")
+    case $DEVTYPE in
+        disk | part) ;;
+        *) die "No such disk or partition: $DEVICE" ;;
+    esac
+    DISK=$(disk_of "$DEVICE")
+    valid_device "$DISK" || die "Invalid device"
+    is_removable "$DISK" || die "Permission denied: $DEVICE is not a USB or SD device"
+    is_system_disk "$DISK" && die "Permission denied: $DEVICE holds the system"
+    return 0
+}
+
+# Sets FS_TYPE and FS_UUID from `blkid -o export` (parsed, never evaluated)
+read_fs_info() {
+    local line
+    FS_TYPE=''
+    FS_UUID=''
+    while IFS= read -r line; do
+        case $line in
+            TYPE=*) FS_TYPE=${line#TYPE=} ;;
+            UUID=*) FS_UUID=${line#UUID=} ;;
+        esac
+    done < <(blkid -o export "/dev/$1" 2>/dev/null)
+    case $FS_TYPE in
+        vfat | ext2 | ext3 | ext4 | xfs) ;;
+        *) return 1 ;;
+    esac
+    [[ $FS_UUID =~ ^[A-Za-z0-9-]{1,64}$ ]]
+}
+
+# Rewrites FSTAB without any entry whose mount point is SPOOL and appends $1
+# when given. A copy of the previous file is kept in FSTAB_BACKUP.
+fstab_replace() {
+    local newline=$1 tmp
+    cp -p -- "$FSTAB" "$FSTAB_BACKUP" || return 1
+    tmp=$(mktemp "$FSTAB.XXXXXX") || return 1
+    if ! awk -v mp="$SPOOL" '/^[[:space:]]*#/ || NF < 2 || $2 != mp' "$FSTAB" >"$tmp"; then
+        rm -f -- "$tmp"
+        return 1
     fi
-
-    if [ "$ACTION" == "umount" ]; then
-
-        # only work on usb drives and sd cards
-        BUS=$(set_drive_bus $DEVICE)
-        if [ "$BUS" = "usb" ] || [ "$BUS" = "sd" ] ; then
-
-            umount /dev/$DEVICE;
-
-            if [ $? -eq 0 ]; then
-
-                sed -i "/^\/dev\/$DEVICE/d" /etc/fstab
-
-                return 0
-            else
-                return 1
-            fi
-        else
-            return 1
-        fi
-
-    elif [ "$ACTION" == "mount" ]; then
-
-        # only work on usb drives and sd cards
-        BUS=$(set_drive_bus $DEVICE)
-        if [ "$BUS" = "usb" ] || [ "$BUS" = "sd" ] ; then
-            MOUNTPOINT=`lsblk -r | grep $DEVICE | awk '{print $7}'`
-
-            eval $(blkid -o udev /dev/${DEVICE} | grep -i -e "ID_FS_LABEL" -e "ID_FS_TYPE")
-
-            if [ "x$MOUNTPOINT" != "x" ]; then
-                >&2 echo "Already mounted"
-                exit 1
-            fi
-
-            OPTS="rw,relatime"
-            DOCHOWN=0
-
-            if [[ ${ID_FS_TYPE} == "vfat" ]]; then
-                ASTERISKUID=$(id -u asterisk)
-                ASTERISKGID=$(id -g asterisk)
-                OPTS+=",users,umask=000,uid=$ASTERISKUID,gid=$ASTERISKGID,shortname=mixed,utf8=1,flush"
-            else
-                DOCHOWN=1
-            fi
-
-            mount -o $OPTS /dev/$DEVICE /var/spool/asterisk
-
-            if [ $? -eq 0 ]; then
-
-                if [ ! -d /var/spool/asterisk/dictate ]; then
-                    mkdir /var/spool/asterisk/dictate
-                fi
-
-                if [ ! -d /var/spool/asterisk/meetme ]; then
-                    mkdir /var/spool/asterisk/meetme
-                fi
-
-                if [ ! -d /var/spool/asterisk/monitor ]; then
-                    mkdir /var/spool/asterisk/monitor
-                fi
-
-                if [ ! -d /var/spool/asterisk/outgoing ]; then
-                    mkdir /var/spool/asterisk/outgoing
-                fi
-
-                if [ ! -d /var/spool/asterisk/system ]; then
-                    mkdir /var/spool/asterisk/system
-                fi
-
-                if [ ! -d /var/spool/asterisk/tmp ]; then
-                    mkdir /var/spool/asterisk/tmp
-                fi
-
-                if [ ! -d /var/spool/asterisk/voicemail ]; then
-                    mkdir /var/spool/asterisk/voicemail
-                fi
-
-                mount --bind /var/spool /mnt
-                rsync -avhW --no-compress --progress /mnt/asterisk/ /var/spool/asterisk/
-                umount /mnt
-
-                grep "/dev/$DEVICE" /etc/fstab
-                if [ $? -eq 1 ]; then
-                    FSTAB="/dev/$DEVICE /var/spool/asterisk auto nosuid,nodev,nofail,x-systemd.device-timeout=1 0 0"
-                    echo $FSTAB >>/etc/fstab
-                fi
-
-                if [ $DOCHOWN = 1 ]; then
-                    chown -R asterisk.asterisk /var/spool/asterisk
-                fi
-
-            else
-                #error mounting
-
-                echo "Error mounting"
-                return 1
-            fi
-
-            return 0
-        else
-            return 1
-        fi
-
-    elif [ "$ACTION" == "format" ]; then
-
-        # only format usb thumb drives
-        BUS=$(set_drive_bus $DEVICE)
-        if [ "$BUS" = "usb" ] || [ "$BUS" = "sd" ] ; then
-            if [ "x$FORMAT" == "x" ]; then 
-                FORMAT='vfat';
-            fi
-
-            MOUNTPOINT=`lsblk -r | grep $DEVICE | awk '{print $7}'`
-            if [ "x$MOUNTPOINT" != "x" ]; then
-                umount /dev/$DEVICE;
-            fi
-       
-            wipefs -a /dev/$DEVICE
-
-            if [ $FORMAT == "vfat" ]; then
-                parted -s /dev/$DEVICE mklabel msdos mkpart primary fat32 0% 100%
-                mkfs.vfat /dev/${DEVICE}1
-            elif [ $FORMAT == "ext4" ]; then
-                parted -s /dev/$DEVICE mklabel gpt mkpart primary ext4 0% 100%
-                yes | mkfs.ext4 -q /dev/${DEVICE}1 
-            fi
-            return 0
-        else
-            return 1
-        fi
-
-    else
-        print_usage;
+    if [ -n "$newline" ]; then
+        printf '%s\n' "$newline" >>"$tmp"
+    fi
+    chmod 0644 -- "$tmp" && mv -f -- "$tmp" "$FSTAB" || {
+        rm -f -- "$tmp"
+        return 1
+    }
+    if command -v restorecon >/dev/null 2>&1; then
+        restorecon -- "$FSTAB" >/dev/null 2>&1
     fi
     return 0
 }
 
-(
-parse_args
-perform_action
-) 
+reload_systemd() {
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1
+    fi
+    return 0
+}
+
+action_format() {
+    local part mp
+    case $FORMAT in
+        vfat | ext4) ;;
+        *) die "Invalid format: only vfat and ext4" ;;
+    esac
+    check_device
+    [ "$DEVTYPE" = disk ] || die "Only whole disks can be formatted"
+    mp=$(mountpoints_of "$DISK")
+    [ -z "$mp" ] || die "The device is mounted, unmount it first"
+
+    wipefs -a "/dev/$DISK" >/dev/null || die "wipefs failed"
+    if [ "$FORMAT" = vfat ]; then
+        parted -s "/dev/$DISK" mklabel msdos mkpart primary fat32 0% 100% || die "parted failed"
+    else
+        parted -s "/dev/$DISK" mklabel gpt mkpart primary ext4 0% 100% || die "parted failed"
+    fi
+    udevadm settle >/dev/null 2>&1
+    part=$(partition_name "$DISK")
+    if [ "$FORMAT" = vfat ]; then
+        mkfs.vfat "/dev/$part" >/dev/null || die "mkfs.vfat failed"
+    else
+        mkfs.ext4 -F -q "/dev/$part" >/dev/null || die "mkfs.ext4 failed"
+    fi
+    return 0
+}
+
+action_mount() {
+    local uid gid opts stage d
+    check_device
+    [ -z "$(findmnt -rno SOURCE "$SPOOL" 2>/dev/null)" ] || die "Already mounted"
+    [ -z "$(mountpoints_of "$DEVICE")" ] || die "Already mounted"
+    read_fs_info "$DEVICE" || die "Unsupported or missing filesystem on $DEVICE"
+
+    opts="rw,relatime,nosuid,nodev"
+    if [ "$FS_TYPE" = vfat ]; then
+        uid=$(id -u asterisk) && gid=$(id -g asterisk) || die "No asterisk user"
+        [[ $uid =~ ^[0-9]+$ && $gid =~ ^[0-9]+$ ]] || die "No asterisk user"
+        opts+=",uid=$uid,gid=$gid,umask=0022,shortname=mixed,utf8=1,flush"
+    fi
+
+    # Copy the current spool onto the device before it hides the old one.
+    stage=$(mktemp -d "$STAGE_PARENT/issabel-storage.XXXXXX") || die "mktemp failed"
+    if ! mount -t "$FS_TYPE" -o "$opts" "/dev/$DEVICE" "$stage"; then
+        rmdir -- "$stage"
+        die "Error mounting $DEVICE"
+    fi
+    local rc=0
+    if [ "$FS_TYPE" = vfat ]; then
+        rsync -rt --modify-window=1 "$SPOOL/" "$stage/" || rc=1
+    else
+        # -a keeps owners and modes (the spool belongs to asterisk)
+        rsync -aHX "$SPOOL/" "$stage/" || rc=1
+    fi
+    for d in "${SPOOL_DIRS[@]}"; do
+        mkdir -p -- "$stage/$d"
+    done
+    if [ "$FS_TYPE" != vfat ]; then
+        chown -R asterisk:asterisk -- "$stage"
+    fi
+    umount -- "$stage"
+    rmdir -- "$stage"
+    [ "$rc" -eq 0 ] || die "Could not copy $SPOOL to $DEVICE"
+
+    mount -t "$FS_TYPE" -o "$opts" "/dev/$DEVICE" "$SPOOL" || die "Error mounting $DEVICE"
+    if [ "$FS_TYPE" != vfat ] && command -v restorecon >/dev/null 2>&1; then
+        restorecon -R -- "$SPOOL" >/dev/null 2>&1
+    fi
+    fstab_replace "UUID=$FS_UUID $SPOOL $FS_TYPE $opts,nofail,x-systemd.device-timeout=1s 0 0" \
+        || die "Mounted, but $FSTAB could not be updated"
+    reload_systemd
+    return 0
+}
+
+action_umount() {
+    check_device
+    [ "$(findmnt -rno SOURCE "$SPOOL" 2>/dev/null)" = "/dev/$DEVICE" ] \
+        || die "$DEVICE is not mounted on $SPOOL"
+    umount -- "$SPOOL" || die "Could not unmount $DEVICE"
+    fstab_replace "" || die "Unmounted, but $FSTAB could not be updated"
+    reload_systemd
+    return 0
+}
+
+# One line per removable disk or partition:
+#   NAME TYPE DISK SIZE FSTYPES MOUNTPOINT   ("-" for an empty field)
+# FSTYPES of a disk lists the filesystems of its partitions (comma separated).
+print_list() {
+    local line key value name type pk size fst mp disk
+    local -A dtype dparent dsize dfs dmp disk_fs removable
+    local -a order=()
+    while IFS= read -r line; do
+        name='' type='' pk='' size='' fst='' mp=''
+        while [[ $line =~ ^[[:space:]]*([A-Z:_]+)=\"([^\"]*)\"(.*)$ ]]; do
+            key=${BASH_REMATCH[1]}
+            value=${BASH_REMATCH[2]}
+            line=${BASH_REMATCH[3]}
+            case $key in
+                NAME) name=$value ;;
+                TYPE) type=$value ;;
+                PKNAME) pk=$value ;;
+                SIZE) size=$value ;;
+                FSTYPE) fst=$value ;;
+                MOUNTPOINT) mp=$value ;;
+            esac
+        done
+        valid_device "$name" || continue
+        case $type in disk | part) ;; *) continue ;; esac
+        [ "$type" = disk ] && pk=$name
+        valid_device "$pk" || continue
+        order+=("$name")
+        dtype[$name]=$type
+        dparent[$name]=$pk
+        dsize[$name]=$size
+        dfs[$name]=$fst
+        dmp[$name]=${mp// /\\x20}
+        if [ "$type" = part ] && [ -n "$fst" ]; then
+            disk_fs[$pk]+=${disk_fs[$pk]:+,}$fst
+        fi
+    done < <(lsblk -nPo NAME,TYPE,PKNAME,SIZE,FSTYPE,MOUNTPOINT 2>/dev/null)
+
+    for name in "${order[@]}"; do
+        disk=${dparent[$name]}
+        if [ -z "${removable[$disk]+set}" ]; then
+            removable[$disk]=0
+            if is_removable "$disk" && ! is_system_disk "$disk"; then
+                removable[$disk]=1
+            fi
+        fi
+        [ "${removable[$disk]}" = 1 ] || continue
+        if [ "${dtype[$name]}" = disk ]; then
+            fst=${disk_fs[$name]:-}
+        else
+            fst=${dfs[$name]}
+        fi
+        printf '%s %s %s %s %s %s\n' "$name" "${dtype[$name]}" "$disk" \
+            "${dsize[$name]:--}" "${fst:--}" "${dmp[$name]:--}"
+    done
+}
+
+print_usage() {
+    printf 'Perform storage actions\n'
+    printf '  -l/--list                        list USB and SD disks and partitions\n'
+    printf '  -a/--action format|mount|umount  action to perform\n'
+    printf '  -d/--device <device>             sdX, sdXN, mmcblkN or mmcblkNpM\n'
+    printf '  -f/--format vfat|ext4            filesystem for the format action\n'
+}
+
+main() {
+    local LIST=0
+    ACTION='' DEVICE='' FORMAT=vfat
+    while [ $# -gt 0 ]; do
+        case $1 in
+            -h | --help)
+                print_usage
+                return 0
+                ;;
+            -l | --list) LIST=1; shift ;;
+            -a | --action | -d | --device | -f | --format)
+                [ $# -ge 2 ] || die "Missing value for $1"
+                case $1 in
+                    -a | --action) ACTION=$2 ;;
+                    -d | --device) DEVICE=$2 ;;
+                    -f | --format) FORMAT=$2 ;;
+                esac
+                shift 2
+                ;;
+            *) die "Invalid option" ;;
+        esac
+    done
+
+    if [ "$LIST" = 1 ]; then
+        print_list
+        return 0
+    fi
+    case $ACTION in
+        format) action_format ;;
+        mount) action_mount ;;
+        umount) action_umount ;;
+        *)
+            print_usage >&2
+            exit 1
+            ;;
+    esac
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    main "$@"
+    exit $?
+fi

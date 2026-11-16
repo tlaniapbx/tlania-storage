@@ -38,6 +38,13 @@ $arrLangModule=array(
 "Mount as Spool/Recordings" => "Montar como Spool/Grabaciones",
 "Internal Storage" => "Almacenamiento Interno",
 "USB Drive" => "Unidad USB",
-"not mounted" => "sin montar"
+"not mounted" => "sin montar",
+"Invalid request token, reload the page and try again" => "Token de solicitud inválido, recargue la página e intente de nuevo",
+"Invalid device" => "Dispositivo inválido",
+"Invalid format" => "Formato inválido",
+"Permission denied" => "Permiso denegado",
+"Could not format" => "No se pudo formatear",
+"Could not queue the request" => "No se pudo encolar la solicitud",
+"Invalid action" => "Acción inválida",
 );
 ?>

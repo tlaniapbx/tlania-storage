@@ -2,7 +2,7 @@
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
-  | Issabel version 4.0                                                  |
+  | Issabel version 5.0                                                  |
   | http://www.issabel.org                                               |
   +----------------------------------------------------------------------+
   | Copyright (c) 2018 Issabel Foundation                                |
@@ -31,6 +31,7 @@ function _moduleContent(&$smarty, $module_name) {
 
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";
+    include_once "modules/$module_name/libs/storage.lib.php";
 
     load_language_module($module_name);
 
@@ -44,40 +45,32 @@ function _moduleContent(&$smarty, $module_name) {
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    $accion = getAction();
-
-    $content = "";
-    switch($accion)
-    {
-        case 'format_drive': 
-            $device = $_POST['targetdevice'];
-            $format = $_POST['format'];
-            $content = format_storage_device($smarty, $module_name, $local_templates_dir, $device, $format);
-            break;
-        case 'mount': 
-            $device = $_POST['targetdevice'];
-            $content = mount_storage_device($smarty, $local_templates_dir, $device);
-            break;
-        case 'secure_umount': 
-            $device = $_POST['targetdevice'];
-            $content = umount_storage_device($smarty, $local_templates_dir, $device);
-            break;
-        default:
-            $content = list_storage_devices($smarty, $module_name, $local_templates_dir);
-            break;
+    $error = '';
+    $action = storageRequestedAction($_POST);
+    if (!is_null($action)) {
+        if (!storageCsrfRequestValid()) {
+            $error = _tr('Invalid request token, reload the page and try again');
+        } else {
+            $device = (isset($_POST['targetdevice']) && is_string($_POST['targetdevice'])) ? $_POST['targetdevice'] : '';
+            $format = (isset($_POST['format']) && is_string($_POST['format'])) ? $_POST['format'] : '';
+            $result = storageDoAction($action, $device, $format, 'storageRun');
+            if (is_array($result)) {
+                $error = _tr($result[0]).(($result[1] !== '') ? ': '.$result[1] : '');
+            } else {
+                // storage.service picks the request up, give it time to finish
+                if ($action !== 'format') sleep(2);
+                if (!headers_sent()) header('Refresh: 0');
+            }
+        }
     }
 
-    return $content;
+    return list_storage_devices($smarty, $module_name, $local_templates_dir, $error);
 }
 
 function scan_drives() {
 
-    $outdevices = `/usr/bin/issabel-helper storage -list`;
-    $devices = preg_split("/\n/",$outdevices);
-
-    $final_devices = array();
-    $partitions    = array();
-    $devpartitions = array();
+    list($rc, $outdevices) = storageRun(storageHelperArgv('list'));
+    list($final_devices, $devpartitions) = storageParseList(($rc == 0) ? $outdevices : '');
 
     // common device names
     $devname = array();
@@ -87,40 +80,7 @@ function scan_drives() {
        $devname['sd'.$letter]="USB Drive (sd$letter)";
     }
 
-    foreach($devices as $device) {
-        if(trim($device)=='') { continue; }
-        $partes = preg_split("/\s+/",$device);
-
-        $ftype    = $partes[0];
-        $name     = $partes[1];
-        $capacity = $partes[4];
-        $type     = $partes[6];
-        $mpoint   = isset($partes[7])?$partes[7]:'';
-
-        if($type=='disk') {
-            $final_devices[$name]=$capacity;
-        } else if($type=='part') {
-            if($mpoint<>'') {
-                $used = `df -PBK $mpoint | tail -n 1 | awk '{print $3}' `;
-                $used = substr($used,0,-2)."000";
-            } else { 
-                $used = -1;
-            }
-
-            $partitions[$name]="$capacity^$mpoint^$used^$ftype"; 
-        }
-    }
-
-    foreach($final_devices as $name=>$nada) {
-        foreach($partitions as $part=>$nada) {
-            if(preg_match("/^$name/",$part)) {
-                $devpartitions[$name][$part]=$partitions[$part];
-            }
-        }
-    }
-
     return array($final_devices, $devpartitions, $devname);
-
 }
 
 function list_storage_devices($smarty, $module_name, $local_templates_dir, $error='')
@@ -128,11 +88,12 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
 
     list ($final_devices, $devpartitions, $devname) = scan_drives();
 
-    if(is_readable("/usr/share/issabel/storage/error")) {
-        $error = file_get_contents('/usr/share/issabel/storage/error');
-        unlink('/usr/share/issabel/storage/mount');
-        unlink('/usr/share/issabel/storage/umount');
-        unlink('/usr/share/issabel/storage/error');
+    // error left by storage.service (mount/umount requests)
+    $errorfile = STORAGE_REQUEST_DIR.'/error';
+    if (is_file($errorfile) && is_readable($errorfile)) {
+        $svcerror = trim((string)file_get_contents($errorfile, FALSE, NULL, 0, 4096));
+        @unlink($errorfile);
+        if ($svcerror !== '') $error = ($error === '') ? $svcerror : "$error\n$svcerror";
     }
 
     // Paginacion
@@ -146,60 +107,50 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
     //Fin Paginacion
 
     // find out if we have one mounted already in /var/spool/asterisk
-    $already_mounted=0;
-    foreach($devpartitions as $name=>$nada) {
-        foreach($devpartitions[$name] as $partname=>$data) {
-            $prt = preg_split("/\^/",$data);
-            if($prt[1]=='/var/spool/asterisk') { $already_mounted=1; }
+    $already_mounted = 0;
+    foreach ($devpartitions as $parts) {
+        foreach ($parts as $data) {
+            if ($data['mpoint'] == STORAGE_SPOOL) $already_mounted = 1;
         }
     }
 
-    $arrData = null;
-    if(is_array($final_devices) && $total>0){
-        foreach($final_devices as $name => $capacity) {
+    $arrData = array();
+    foreach ($final_devices as $name => $capacity) {
+        $parts = isset($devpartitions[$name]) ? $devpartitions[$name] : array();
+        $arrTmp = array();
+        $arrTmp[0] = storageHtml(isset($devname[$name]) ? _tr($devname[$name]) : $name);
+        $arrTmp[1] = storageHtml($capacity);
 
-            $arrTmp[0] = isset($devname[$name])?_tr($devname[$name]):_tr($name);
-            $arrTmp[1] = $capacity;
-
-            $used=-1;
-            $mpoint='';
-            $ftype=array();
-
-            foreach($devpartitions[$name] as $partname=>$data) {
-                $prt = preg_split("/\^/",$data);
-                $mpoint = $prt[1];
-                $used += $prt[2]; 
-                $ftype[]=$prt[3];
+        $used = -1;
+        $mpoint = '';
+        $ftype = array();
+        $partname = '';
+        foreach ($parts as $partname => $data) {
+            if ($data['mpoint'] !== '') {
+                $mpoint = $data['mpoint'];
+                $bytes = storageUsedBytes($mpoint);
+                if ($bytes >= 0) $used = max($used, 0) + $bytes;
             }
-
-            if($used<0) {
-                $used = 'not mounted';
-            } else {
-                $used = humanFileSize($used);
-            }
-
-            $arrTmp[2] = _tr($used);
-
-            $partname = trim($partname);
-
-            $arrTmp[3] = join(",",$ftype);
-
-            $arrTmp[4] = '';
-                if($used=='not mounted') {
-                $arrTmp[4] = '<a class="btn btn-danger" href="#formatdialog" onclick=\'showFormat("'.$name.'")\'>'._tr('Format').'</a>';
-                if(count($devpartitions[$name])==1 && $already_mounted==0) {
-                    // only lets us mount drives with one partition
-                    $arrTmp[4] .= '&nbsp; <a class="btn btn-primary" href="#mountdialog" onclick=\'showMount("'.$partname.'")\'>'._tr('Mount').'</a>';
-                }
-            } else {
-                if($mpoint=='/var/spool/asterisk') {
-                    $arrTmp[4] .= '<a class="btn btn-primary" href="#umountdialog" onclick=\'showUmount("'.$partname.'")\'>'._tr('Unmount').'</a>';
-                } else {
-                    $arrTmp[4].= "($mpoint)";
-                }
-            }
-            $arrData[] = $arrTmp;
+            if ($data['fstype'] !== '') $ftype[] = $data['fstype'];
         }
+
+        $mounted = ($mpoint !== '');
+        $arrTmp[2] = storageHtml($mounted ? (($used >= 0) ? humanFileSize($used) : '') : _tr('not mounted'));
+        $arrTmp[3] = storageHtml(join(',', $ftype));
+
+        $arrTmp[4] = '';
+        if (!$mounted) {
+            $arrTmp[4] = '<a class="btn btn-danger" href="#formatdialog" onclick="showFormat('.storageHtml(json_encode($name)).')">'.storageHtml(_tr('Format')).'</a>';
+            if (count($parts) == 1 && $already_mounted == 0) {
+                // only lets us mount drives with one partition
+                $arrTmp[4] .= '&nbsp; <a class="btn btn-primary" href="#mountdialog" onclick="showMount('.storageHtml(json_encode($partname)).')">'.storageHtml(_tr('Mount')).'</a>';
+            }
+        } elseif ($mpoint == STORAGE_SPOOL) {
+            $arrTmp[4] = '<a class="btn btn-primary" href="#umountdialog" onclick="showUmount('.storageHtml(json_encode($partname)).')">'.storageHtml(_tr('Unmount')).'</a>';
+        } else {
+            $arrTmp[4] = '('.storageHtml($mpoint).')';
+        }
+        $arrData[] = $arrTmp;
     }
 
     $arrGrid = array("title"    => _tr('Storage Devices'),
@@ -220,68 +171,52 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
 
     $contenidoModulo = '';
 
-    if($error<>'') {
-        $contenidoModulo .= "<div class='alert alert-danger'>$error</div>";
+    if ($error !== '') {
+        $contenidoModulo .= "<div class='alert alert-danger'>".nl2br(storageHtml($error))."</div>";
     }
 
     $contenidoModulo .= $oGrid->fetchGrid($arrGrid, $arrData);
 
+    $csrf = storageCsrfInput();
+
+    // formatDevice(), mountDevice() and umountDevice() all submit #formdevice
     $contenidoModulo .= "<div id='formatdialog' style='display:none;'>";
     $contenidoModulo .= "
         <form method='post' id='formdevice'>
+        $csrf
         <input type=hidden name='targetdevice' id='targetdevice'>
         <input type=hidden name='targetaction' id='targetaction'>
-        <input type=hidden name='fheader' id='fheader' value='"._tr('Format and partition')."'>
+        <input type=hidden name='fheader' id='fheader' value='".storageHtml(_tr('Format and partition'))."'>
         <h2 class='title'></h2></br>
-        "._tr("Type").": <select name='format' id='format'><option value='vfat'>FAT</option><option value='ext4'>EXT4</option></select>
+        ".storageHtml(_tr("Type")).": <select name='format' id='format'><option value='vfat'>FAT</option><option value='ext4'>EXT4</option></select>
         </br></br>
-        <button class='btn btn-danger' onclick='formatDevice()'>"._tr('FORMAT AND ERASE ALL DATA')."</button>
-        <button class='btn btn-primary' onclick='event.preventDefault();jQuery(document).trigger(\"close.facebox\")'>"._tr('Cancel')."</button>
+        <button class='btn btn-danger' onclick='formatDevice(event)'>".storageHtml(_tr('FORMAT AND ERASE ALL DATA'))."</button>
+        <button class='btn btn-primary' onclick='event.preventDefault();jQuery(document).trigger(\"close.facebox\")'>".storageHtml(_tr('Cancel'))."</button>
         </form>
         ";
     $contenidoModulo .= "</div>";
 
     $contenidoModulo .= "<div id='umountdialog' style='display:none;'>";
     $contenidoModulo .= "
-
         <form method='post' id='formdeviceumount'>
-        <input type=hidden name='targetdevice' id='targetdevice'>
-        <input type=hidden name='targetaction' id='targetaction'>
-        <input type=hidden name='fheader' id='fheader' value='"._tr('Unmount')."'>
+        <input type=hidden name='fheader' id='fheader' value='".storageHtml(_tr('Unmount'))."'>
         <h2 class='title'></h2><br/>
-        <button class='btn btn-primary' onclick='umountDevice()'>"._tr("Safely Remove")."</button>
+        <button class='btn btn-primary' onclick='umountDevice(event)'>".storageHtml(_tr("Safely Remove"))."</button>
         </form>
         ";
     $contenidoModulo .= "</div>";
 
     $contenidoModulo .= "<div id='mountdialog' style='display:none;'>";
     $contenidoModulo .= "
-
         <form method='post' id='formdevicemount'>
-        <input type=hidden name='targetdevice' id='targetdevice'>
-        <input type=hidden name='targetaction' id='targetaction'>
-        <input type=hidden name='fheader' id='fheader' value='"._tr('Mount')."'>
+        <input type=hidden name='fheader' id='fheader' value='".storageHtml(_tr('Mount'))."'>
         <h2 class='title'></h2><br/>
-        <button class='btn btn-primary' onclick='mountDevice()'>"._tr("Mount as Spool/Recordings")."</button>
+        <button class='btn btn-primary' onclick='mountDevice(event)'>".storageHtml(_tr("Mount as Spool/Recordings"))."</button>
         </form>
         ";
     $contenidoModulo .= "</div>";
 
     return $contenidoModulo;
-}
-
-function getAction() {
-    if(isset($_POST["targetaction"])) { 
-        if($_POST['targetaction']=='format') { 
-            return "format_drive"; 
-        } else if($_POST['targetaction']=='mount') {
-            return "mount";
-        } else { 
-            return "secure_umount"; 
-        }
-    } else {
-        return "list_storage_devices";
-    }
 }
 
 function humanFileSize($size,$unit="") {
@@ -293,79 +228,4 @@ function humanFileSize($size,$unit="") {
         return number_format($size/(1<<10),1)."K";
     return number_format($size)." bytes";
 }
-
-function format_storage_device($smarty, $module_name, $local_templates_dir, $device, $format) {
-
-    list ($final_devices, $devpartitions, $devname) = scan_drives();
-    exec("udevadm info --query=all --name=$device | grep ID_BUS | grep usb",$output,$return);
-    if($return<>0) {
-        exec("udevadm info --query=all --name=$device | grep ID_PATH_TAG | grep _sd",$output,$return);
-        if($return<>0) {
-            $error   = _tr("Permission denied");
-            $content = list_storage_devices($smarty, $module_name, $local_templates_dir, $error);
-            return $content;
-            die();
-        }
-    }
-
-    $sComando = "/usr/bin/issabel-helper storage -a format -d $device -f $format";
-
-    $output = $ret = NULL;
-    exec($sComando, $output, $ret);
-    if ($ret != 0) {
-        return "Could not format";
-    }
-    //return $sComando;
-    header("Refresh:0");
-}
-
-function mount_storage_device($smarty, $local_templates_dir, $device) {
-    list ($final_devices, $devpartitions, $devname) = scan_drives();
-    exec("udevadm info --query=all --name=$device | grep ID_BUS | grep usb",$output,$return);
-    if($return<>0) {
-        exec("udevadm info --query=all --name=$device | grep ID_PATH_TAG | grep _sd",$output,$return);
-        if($return<>0) {
-            $error   = _tr("Permission denied");
-            $content = list_storage_devices($smarty, $module_name, $local_templates_dir, $error);
-            return $content;
-            die();
-        }
-    }
-
-    if(!is_dir("/usr/share/issabel/storage")) {
-        mkdir("/usr/share/issabel/storage");
-    }
-
-    file_put_contents("/usr/share/issabel/storage/mount",$device);
-    sleep(2);
-
-    header("Refresh:0");
-
-}
-
-function umount_storage_device($smarty, $local_templates_dir, $device) {
-    list ($final_devices, $devpartitions) = scan_drives();
-    exec("udevadm info --query=all --name=$device | grep ID_BUS | grep usb",$output,$return);
-    if($return<>0) {
-        exec("udevadm info --query=all --name=$device | grep ID_PATH_TAG | grep _sd",$output,$return);
-        if($return<>0) {
-            $error   = _tr("Permission denied");
-            $content = list_storage_devices($smarty, $module_name, $local_templates_dir, $error);
-            return $content;
-            die();
-        }
-    }
-
-    if(!is_dir("/usr/share/issabel/storage")) {
-        mkdir("/usr/share/issabel/storage");
-    }
-
-    file_put_contents("/usr/share/issabel/storage/umount",$device);
-    sleep(2);
-    header("Refresh:0");
-
-
-}
-
-
 ?>

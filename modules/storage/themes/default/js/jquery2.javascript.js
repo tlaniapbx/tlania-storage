@@ -17,7 +17,7 @@ $(document).ready(function() {
         }
 
         header = $('#fheader','#facebox').val(); 
-        $('.title','#facebox').html(header+' '+dev);
+        $('.title','#facebox').text(header+' '+dev);
     });
 
     $(document).bind('close.facebox', function(el) {
@@ -49,8 +49,8 @@ function showMount(dev) {
     jQuery.facebox({ div: '#mountdialog' });
 }
 
-function formatDevice() {
-    event.preventDefault();
+function formatDevice(ev) {
+    if (ev) ev.preventDefault();
     if(deviceToFormat=='') {
         jQuery(document).trigger('close.facebox');
     } else {
@@ -65,8 +65,8 @@ function formatDevice() {
     }
 }
 
-function umountDevice() {
-    event.preventDefault();
+function umountDevice(ev) {
+    if (ev) ev.preventDefault();
     if(deviceToUnmount=='') {
         jQuery(document).trigger('close.facebox');
     } else {
@@ -78,8 +78,8 @@ function umountDevice() {
     }
 }
 
-function mountDevice() {
-    event.preventDefault();
+function mountDevice(ev) {
+    if (ev) ev.preventDefault();
     if(deviceToMount=='') {
         jQuery(document).trigger('close.facebox');
     } else {

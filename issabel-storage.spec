@@ -3,90 +3,114 @@
 Summary: Issabel Storage
 Name: issabel-storage
 Version: 4.0.0
-Release: 1
+Release: 2
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires(pre): issabel-framework >= 2.3.0-5
-Requires: issabel-system
 
-# commands: cut
+BuildRequires: systemd-rpm-macros
+
+# %%post: issabel-menumerge; %%preun: issabel-menuremove
+Requires(post): issabel-framework >= 5.0.0-7
+Requires(preun): issabel-framework >= 5.0.0-7
+# issabel-helper (sudo), PHP 8.5 framework, Smarty 5
+Requires: issabel-framework >= 5.0.0-7
+# menu parent "system"
+Requires: issabel-system
+# root helper: lsblk, blkid, findmnt, wipefs, mount (util-linux), parted,
+# mkfs.vfat (dosfstools), mkfs.ext4 (e2fsprogs), rsync, awk, udevadm
+Requires: util-linux
+Requires: parted
+Requires: dosfstools
+Requires: e2fsprogs
+Requires: rsync
+Requires: gawk
 Requires: coreutils
+Requires: systemd
+Requires: systemd-udev
+%{?systemd_requires}
 
 %description
-Issabel Storage
+Issabel Storage: formats USB disks and SD cards and mounts one of them as
+the Asterisk spool (/var/spool/asterisk), so recordings and voicemail are
+stored on it.
 
 %prep
 %setup -n %{name}-%{version}
 
 %install
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
-mkdir -p    $RPM_BUILD_ROOT%{_localstatedir}/www/html/
-mkdir -p    $RPM_BUILD_ROOT%{_datadir}/issabel/privileged
-mkdir -p    $RPM_BUILD_ROOT%{_datadir}/issabel/storage
-mkdir -p    $RPM_BUILD_ROOT/usr/local/bin
+# Web module
+mkdir -p %{buildroot}/var/www/html/modules/
+mv modules/storage %{buildroot}/var/www/html/modules/
 
-mv modules/ $RPM_BUILD_ROOT%{_localstatedir}/www/html/
-mv setup/usr/share/issabel/privileged/*  $RPM_BUILD_ROOT%{_datadir}/issabel/privileged
-mv setup/usr/local/bin/storage.sh  $RPM_BUILD_ROOT/usr/local/bin
-mv setup/usr/share/issabel/storage/.placeholder $RPM_BUILD_ROOT%{_datadir}/issabel/storage
+# Root helper (issabel-helper storage ...), request handler and its units
+install -D -m 0755 setup/usr/share/issabel/privileged/storage %{buildroot}%{_datadir}/issabel/privileged/storage
+install -D -m 0755 setup/usr/libexec/issabel-storage/storage.sh %{buildroot}%{_libexecdir}/issabel-storage/storage.sh
+install -D -m 0644 setup/usr/lib/systemd/system/storage.path %{buildroot}%{_unitdir}/storage.path
+install -D -m 0644 setup/usr/lib/systemd/system/storage.service %{buildroot}%{_unitdir}/storage.service
+install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-storage.preset %{buildroot}%{_presetdir}/90-issabel-storage.preset
 
-rmdir setup/usr/share/issabel/privileged
-rmdir setup/usr/share/issabel/storage
-rmdir setup/usr/local/bin setup/usr/local
+# Mount/unmount requests written by the web server (user asterisk)
+mkdir -p %{buildroot}%{_datadir}/issabel/storage
 
-mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/systemd/system
-mv setup/etc/systemd/system/storage.* $RPM_BUILD_ROOT%{_sysconfdir}/systemd/system
-
-rmdir setup/etc/systemd/system
-rmdir setup/etc/systemd
-rmdir setup/etc
-
-rmdir setup/usr/share/issabel setup/usr/share setup/usr
-
-# The following folder should contain all the data that is required by the installer,
-# that cannot be handled by RPM.
-mkdir -p    $RPM_BUILD_ROOT%{_datadir}/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml $RPM_BUILD_ROOT%{_datadir}/issabel/module_installer/%{name}-%{version}-%{release}/
-
-%pre
+# Data the %%post scriptlet needs (menu.xml)
+mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %post
-pathModule="%{_datadir}/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 
-# Run installer script to fix up ACLs and add module to Issabel menus.
-issabel-menumerge $pathModule/menu.xml
+# Add the module to Issabel menus.
+issabel-menumerge "$pathModule/menu.xml"
 
-systemctl enable storage.path
-systemctl enable storage.service
-systemctl start storage.path
-
-%clean
-rm -rf $RPM_BUILD_ROOT
+# Enabled through 90-issabel-storage.preset; started on first install.
+%systemd_post storage.path storage.service
+if [ $1 -eq 1 ] && [ -d /run/systemd/system ]; then
+    systemctl start storage.path >/dev/null 2>&1 || :
+fi
 
 %preun
-
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete Storage menus"
   issabel-menuremove "%{modname}"
-  systemctl stop storage.path
-  systemctl disable storage.path
-  systemctl disable storage.service
 fi
+%systemd_preun storage.path storage.service
+
+%postun
+%systemd_postun storage.path storage.service
 
 %files
-%defattr(-, root, root)
-%{_localstatedir}/www/html/modules/storage/*
-%{_datadir}/issabel/module_installer/*
-%defattr(644, root, root)
-%{_sysconfdir}/systemd/system/storage.path
-%{_sysconfdir}/systemd/system/storage.service
-%{_datadir}/issabel/storage/.placeholder
-%defattr(0755, root, root)
-%{_datadir}/issabel/privileged/storage
-/usr/local/bin/storage.sh
+%defattr(-, root, root, -)
+%license LICENSE
+%doc README.md
+/var/www/html/modules/storage
+%attr(0755, root, root) %{_datadir}/issabel/privileged/storage
+%dir %{_libexecdir}/issabel-storage
+%attr(0755, root, root) %{_libexecdir}/issabel-storage/storage.sh
+%{_unitdir}/storage.path
+%{_unitdir}/storage.service
+%{_presetdir}/90-issabel-storage.preset
+%dir %attr(0770, root, asterisk) %{_datadir}/issabel/storage
+/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-2
+- Port to AlmaLinux 10 and PHP 8.5: units in %%{_unitdir} enabled through
+  a preset and handled with the systemd scriptlet macros, request handler
+  in %%{_libexecdir}, EL10 requirements (parted, dosfstools, e2fsprogs,
+  rsync, util-linux, systemd-udev), %%files owns only the package's files
+  and the request directory (root:asterisk 0770).
+- Security: device names allowlisted (sdX[N], mmcblkN[pM]) in the web
+  module, the request handler and the root helper; commands run with
+  argument vectors (proc_open, no shell, no backticks); only USB/SD disks
+  that do not hold the system are touched; blkid output parsed, never
+  evaluated; /etc/fstab rewritten by exact mount point field with a
+  backup and UUID= entries (no sed with the device name); error report
+  written through a fresh file; CSRF token on format, mount and unmount
+  (POST only); escaped output.
+- Fixes: the web module asked the helper for "-list" (now "-l"); the
+  first partition of an SD card is mmcblkNp1; vfat mounts keep the
+  asterisk uid/gid after a reboot.

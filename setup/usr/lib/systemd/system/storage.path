@@ -1,0 +1,9 @@
+[Unit]
+Description=Issabel storage module request watcher
+
+[Path]
+# The web module (user asterisk) drops a "mount" or "umount" file here.
+PathChanged=/usr/share/issabel/storage/
+
+[Install]
+WantedBy=multi-user.target
