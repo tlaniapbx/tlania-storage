@@ -57,7 +57,7 @@
  *
  *  Simply bind a function to any of these hooks:
  *
- *   $(document).bind('reveal.facebox', function() { ...stuff to do after the facebox and contents are revealed... })
+ *   $(document).on('reveal.facebox', function() { ...stuff to do after the facebox and contents are revealed... })
  *
  */
 
@@ -70,7 +70,7 @@ var module_name = "storage";
     if (data.ajax) fillFaceboxFromAjax(data.ajax)
     else if (data.image) fillFaceboxFromImage(data.image)
     else if (data.div) fillFaceboxFromHref(data.div)
-    else if ($.isFunction(data)) data.call($)
+    else if (typeof data === 'function') data.call($)
     else $.facebox.reveal(data, klass)
   }
 
@@ -129,7 +129,7 @@ var module_name = "storage";
         left:	385.5
       }).show()
 
-      $(document).bind('keydown.facebox', function(e) {
+      $(document).on('keydown.facebox', function(e) {
         if (e.keyCode == 27) $.facebox.close()
         return true
       })
@@ -171,7 +171,7 @@ var module_name = "storage";
       return false
     }
 
-    return this.click(clickHandler)
+    return this.on('click', clickHandler)
   }
 
   /*
@@ -201,7 +201,7 @@ var module_name = "storage";
       preload.slice(-1).src = $(this).css('background-image').replace(/url\((.+)\)/, '$1')
     })
 
-    $('#facebox .close').click($.facebox.close)
+    $('#facebox .close').on('click', $.facebox.close)
     $('#facebox .close_image').attr('src', $.facebox.settings.closeImage)
   }
   
@@ -289,7 +289,7 @@ var module_name = "storage";
 
     $('#facebox_overlay').hide().addClass("facebox_overlayBG")
       .css('opacity', $.facebox.settings.opacity)
-      .click(function() { $(document).trigger('close.facebox') })
+      .on('click', function() { $(document).trigger('close.facebox') })
       .fadeIn(200)
     return false
   }
@@ -310,8 +310,8 @@ var module_name = "storage";
    * Bindings
    */
 
-  $(document).bind('close.facebox', function() {
-    $(document).unbind('keydown.facebox')
+  $(document).on('close.facebox', function() {
+    $(document).off('keydown.facebox')
     $('#facebox').fadeOut(function() {
       $('#facebox .content').removeClass().addClass('content')
       hideOverlay()

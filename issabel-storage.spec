@@ -3,7 +3,7 @@
 Summary: Issabel Storage
 Name: issabel-storage
 Version: 4.0.0
-Release: 3
+Release: 4
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -12,10 +12,10 @@ BuildArch: noarch
 BuildRequires: systemd-rpm-macros
 
 # %%post: issabel-menumerge; %%preun: issabel-menuremove
-Requires(post): issabel-framework >= 5.0.0-7
-Requires(preun): issabel-framework >= 5.0.0-7
+Requires(post): issabel-framework >= 5.0.0-11
+Requires(preun): issabel-framework >= 5.0.0-11
 # issabel-helper (sudo), PHP 8.5 framework, Smarty 5
-Requires: issabel-framework >= 5.0.0-7
+Requires: issabel-framework >= 5.0.0-11
 # menu parent "system"
 Requires: issabel-system
 # root helper: lsblk, blkid, findmnt, wipefs, mount (util-linux), parted,
@@ -97,6 +97,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-4
+- jQuery 3: facebox patched for jQuery 3.
+- Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-3
 - Request directory 1770 (sticky): the root request handler's error file
   cannot be redirected through asterisk-planted symlinks; requests read

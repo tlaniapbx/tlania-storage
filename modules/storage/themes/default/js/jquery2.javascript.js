@@ -4,7 +4,7 @@ deviceToMount    = '';
 
 $(document).ready(function() {
 
-    $(document).bind('reveal.facebox', function(el) {
+    $(document).on('reveal.facebox', function(el) {
 
         if(deviceToFormat!='') {
             dev = deviceToFormat;
@@ -20,7 +20,7 @@ $(document).ready(function() {
         $('.title','#facebox').text(header+' '+dev);
     });
 
-    $(document).bind('close.facebox', function(el) {
+    $(document).on('close.facebox', function(el) {
         deviceToFormat  = '';
         deviceToMount   = '';
         deviceToUnmount = '';
@@ -61,7 +61,7 @@ function formatDevice(ev) {
         $('#targetaction').val('format');
        
         $('#format').val(format);
-        $('#formdevice').submit();
+        $('#formdevice').trigger('submit');
     }
 }
 
@@ -74,7 +74,7 @@ function umountDevice(ev) {
         jQuery(document).trigger('close.facebox');
         $('#targetdevice').val(dev);
         $('#targetaction').val('unmount');
-        $('#formdevice').submit();
+        $('#formdevice').trigger('submit');
     }
 }
 
@@ -87,6 +87,6 @@ function mountDevice(ev) {
         jQuery(document).trigger('close.facebox');
         $('#targetdevice').val(dev);
         $('#targetaction').val('mount');
-        $('#formdevice').submit();
+        $('#formdevice').trigger('submit');
     }
 }

@@ -30,8 +30,8 @@ for p in parted dosfstools e2fsprogs rsync util-linux systemd; do
     check "spec: requires $p" grep -Eq "^Requires:[[:space:]]*$p([[:space:]]|$)" <<<"$BODY"
 done
 check "spec: requires systemd-udev (udevadm)" grep -Eq '^Requires:[[:space:]]*systemd-udev' <<<"$BODY"
-check "spec: requires issabel-framework >= 5.0.0-7" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-7' <<<"$BODY"
+check "spec: requires issabel-framework >= 5.0.0-11" \
+    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
 check "spec: %post requires issabel-framework (menumerge)" grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
 check "spec: systemd-rpm-macros at build time" grep -Eq '^BuildRequires:[[:space:]]*systemd-rpm-macros' <<<"$BODY"
 check "spec: systemd scriptlet requirements" grep -Fq '%{?systemd_requires}' <<<"$BODY"
@@ -52,7 +52,7 @@ check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.pa
 check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: Release 3" grep -Eq '^Release:[[:space:]]*3$' "$SPEC"
+check "spec: Release 4" grep -Eq '^Release:[[:space:]]*4$' "$SPEC"
 check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
 
 # --- spec: %files ---
