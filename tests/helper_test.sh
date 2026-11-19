@@ -47,7 +47,7 @@ exit "$rc"
 EOF
 chmod 0755 "$STUBS/_stub"
 for c in udevadm lsblk blkid findmnt mount umount parted wipefs mkfs.vfat mkfs.ext4 \
-    rsync chown sed id systemctl restorecon partprobe getopt_unused; do
+    rsync chown sed id systemctl restorecon partprobe selinuxenabled matchpathcon getopt_unused; do
     ln -s _stub "$STUBS/$c"
 done
 export PATH="$STUBS:$PATH"
@@ -203,6 +203,37 @@ if grep -q '^main()' "$HELPER"; then
     ok "mount sdb1: other entries and comments kept" eval 'grep -Fxq "UUID=aaaa / xfs defaults 0 0" "$SCRATCH/fstab" && grep -Fxq "# $SCRATCH/spool old comment" "$SCRATCH/fstab"'
     ok "mount sdb1: backup of the previous fstab" eval '[ "$(cat "$SCRATCH/fstab.bak")" = "$(printf %s "$FSTAB_ORIG")" ]'
     ok "mount sdb1: no sed on fstab" none_of sed
+
+    # SELinux enabled: the FAT mount gets the label of the spool
+    reset
+    usb_disk
+    printf '%s' "$FSTAB_ORIG" >"$SCRATCH/fstab"
+    answer "blkid -o export /dev/sdb1" 0 'DEVNAME=/dev/sdb1\nUUID=1234-ABCD\nTYPE=vfat\n'
+    answer "id -u asterisk" 0 '990\n'
+    answer "id -g asterisk" 0 '991\n'
+    answer "matchpathcon -n $SCRATCH/spool" 0 'system_u:object_r:asterisk_spool_t:s0\n'
+    run_sourced -a mount -d sdb1 >/dev/null 2>&1
+    ok "mount sdb1 with SELinux: mounted with the spool context" called "mount -t vfat -o $opts,context=system_u:object_r:asterisk_spool_t:s0 /dev/sdb1 $SCRATCH/spool"
+    ok "mount sdb1 with SELinux: context kept in fstab" grep -Fq "$opts,context=system_u:object_r:asterisk_spool_t:s0,nofail" "$SCRATCH/fstab"
+    # a context with categories (commas) is not passed: it would split the options
+    reset
+    usb_disk
+    answer "blkid -o export /dev/sdb1" 0 'DEVNAME=/dev/sdb1\nUUID=1234-ABCD\nTYPE=vfat\n'
+    answer "id -u asterisk" 0 '990\n'
+    answer "id -g asterisk" 0 '991\n'
+    answer "matchpathcon -n $SCRATCH/spool" 0 'system_u:object_r:asterisk_spool_t:s0:c0,c1\n'
+    run_sourced -a mount -d sdb1 >/dev/null 2>&1
+    ok "mount sdb1: context with commas not used" called "mount -t vfat -o $opts /dev/sdb1 $SCRATCH/spool"
+    # SELinux disabled: no context
+    reset
+    usb_disk
+    answer "blkid -o export /dev/sdb1" 0 'DEVNAME=/dev/sdb1\nUUID=1234-ABCD\nTYPE=vfat\n'
+    answer "id -u asterisk" 0 '990\n'
+    answer "id -g asterisk" 0 '991\n'
+    answer "selinuxenabled " 1 ''
+    answer "matchpathcon -n $SCRATCH/spool" 0 'system_u:object_r:asterisk_spool_t:s0\n'
+    run_sourced -a mount -d sdb1 >/dev/null 2>&1
+    ok "mount sdb1 without SELinux: no context" called "mount -t vfat -o $opts /dev/sdb1 $SCRATCH/spool"
 
     reset
     usb_disk

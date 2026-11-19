@@ -217,7 +217,7 @@ action_format() {
 }
 
 action_mount() {
-    local uid gid opts stage d
+    local uid gid opts stage d ctx
     check_device
     [ -z "$(findmnt -rno SOURCE "$SPOOL" 2>/dev/null)" ] || die "Already mounted"
     [ -z "$(mountpoints_of "$DEVICE")" ] || die "Already mounted"
@@ -228,6 +228,14 @@ action_mount() {
         uid=$(id -u asterisk) && gid=$(id -g asterisk) || die "No asterisk user"
         [[ $uid =~ ^[0-9]+$ && $gid =~ ^[0-9]+$ ]] || die "No asterisk user"
         opts+=",uid=$uid,gid=$gid,umask=0022,shortname=mixed,utf8=1,flush"
+        # FAT has no extended attributes: label the whole mount like the spool
+        # it replaces (asterisk_spool_t), not dosfs_t, so confined services
+        # keep their access. Only a plain context without commas (they would
+        # split the mount options) is used.
+        if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled; then
+            ctx=$(matchpathcon -n "$SPOOL" 2>/dev/null)
+            [[ $ctx =~ ^[a-z0-9_]+:[a-z0-9_]+:[a-z0-9_]+:s[0-9]+$ ]] && opts+=",context=$ctx"
+        fi
     fi
 
     # Copy the current spool onto the device before it hides the old one.

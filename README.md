@@ -44,7 +44,8 @@ cualquier disco USB o tarjeta SD, no solo con el hardware de Issabel.
   exigen POST con token CSRF, y la salida se escapa. El archivo de error se escribe con un
   archivo nuevo renombrado en su lugar (nunca a través de un enlace simbólico).
 - **Correcciones:** la primera partición de una tarjeta SD es `mmcblkNp1`; los montajes FAT
-  conservan el uid/gid de `asterisk` tras reiniciar.
+  conservan el uid/gid de `asterisk` tras reiniciar y, con SELinux activo, llevan la etiqueta del
+  spool (`context=`, `asterisk_spool_t`) en lugar de `dosfs_t`.
 
 **Pruebas:** `php tests/storage_test.php`, `bash tests/helper_test.sh` (helper y procesador de
 solicitudes con comandos simulados en el `PATH`, sin tocar discos ni `/etc/fstab`) y

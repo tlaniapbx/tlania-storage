@@ -3,7 +3,7 @@
 Summary: Issabel Storage
 Name: issabel-storage
 Version: 4.0.0
-Release: 4
+Release: 5
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -97,6 +97,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 4.0.0-5
+- FAT spool mounts get the SELinux label of the spool (context=), not dosfs_t.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-4
 - jQuery 3: facebox patched for jQuery 3.
 - Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
