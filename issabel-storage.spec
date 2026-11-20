@@ -97,19 +97,19 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 4.0.0-5
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-5
 - FAT spool mounts get the SELinux label of the spool (context=), not dosfs_t.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-4
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-4
 - jQuery 3: facebox patched for jQuery 3.
 - Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-3
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-3
 - Request directory 1770 (sticky): the root request handler's error file
   cannot be redirected through asterisk-planted symlinks; requests read
   without following links or blocking on FIFOs.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 4.0.0-2
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-2
 - Port to AlmaLinux 10 and PHP 8.5: units in %%{_unitdir} enabled through
   a preset and handled with the systemd scriptlet macros, request handler
   in %%{_libexecdir}, EL10 requirements (parted, dosfstools, e2fsprogs,
