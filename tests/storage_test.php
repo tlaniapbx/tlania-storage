@@ -1,24 +1,24 @@
 <?php
 /*
- * Regression test for the storage module port to PHP 8.5 and EL10.
+ * Prueba de regresión del port del módulo storage a PHP 8.5 y EL10.
  *
  * Covered:
- *  - device names: only sdX[N] and mmcblkN[pM] (anchored, no trailing
- *    newline); filesystems for format: vfat and ext4.
- *  - argument vectors for the root helper ("-l", not "-list") and udevadm;
- *    commands run through proc_open without a shell.
- *  - CSRF: session token, POST only.
- *  - storageDoAction(): hostile devices never reach a command, non USB/SD
- *    devices are refused, format runs the exact helper argv, mount/umount
- *    requests are written atomically with only the device name.
- *  - parsing of the helper's device list.
- *  - sources: no backtick operator, no shell execution functions.
+ *  - nombres de dispositivo: solo sdX[N] y mmcblkN[pM] (anclados, sin salto de línea
+ *    final); sistemas de archivos para format: vfat y ext4.
+ *  - vectores de argumentos para el helper de root ("-l", no "-list") y udevadm;
+ *    comandos ejecutados mediante proc_open sin shell.
+ *  - CSRF: token de sesión, solo POST.
+ *  - storageDoAction(): los dispositivos hostiles nunca llegan a un comando, los dispositivos
+ *    que no son USB/SD se rechazan, format ejecuta el argv exacto del helper, las peticiones mount/umount
+ *    se escriben atómicamente solo con el nombre del dispositivo.
+ *  - análisis de la lista de dispositivos del helper.
+ *  - fuentes: sin operador de comillas invertidas, sin funciones de ejecución de shell.
  *
- * Usage: php tests/storage_test.php
- *        STORAGE_REPO=<other checkout> php tests/storage_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/storage_test.php
+ *        STORAGE_REPO=<otra copia> php tests/storage_test.php
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -41,7 +41,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de verificaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -62,7 +62,7 @@ register_shutdown_function(function () use ($scratch) {
     @rmdir($scratch);
 });
 
-/* Source checks of index.php (and the library when present). */
+/* Comprobaciones de fuentes de index.php (y de la biblioteca cuando está presente). */
 function scan_sources(array $files)
 {
     foreach ($files as $f) {
@@ -95,7 +95,7 @@ if (!is_file($lib)) {
 }
 require_once $lib;
 
-/* Fake runner: records every argv and answers from a table keyed by argv[0]. */
+/* Ejecutor simulado: registra cada argv y responde desde una tabla indexada por argv[0]. */
 $calls = array();
 $answers = array();
 $fakeRunner = function (array $argv) use (&$calls, &$answers) {

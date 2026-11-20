@@ -16,18 +16,18 @@
 # | limitations under the License.                                       |
 # +----------------------------------------------------------------------+
 #
-# Root helper of the storage module, run through issabel-helper (sudo) or by
-# storage.service. Every argument comes from the web interface and is
-# untrusted: the device must match DEVICE_RE, the filesystem must be in the
-# allowlist, every command gets its arguments as separate words (no eval, no
-# sed with interpolated values) and only USB or SD disks that do not hold the
-# system are touched.
+# Helper de root del módulo storage, ejecutado mediante issabel-helper (sudo) o por
+# storage.service. Todo argumento proviene de la interfaz web y no es
+# confiable: el dispositivo debe coincidir con DEVICE_RE, el sistema de archivos debe estar en la
+# lista de permitidos, cada comando recibe sus argumentos como palabras separadas (sin eval, sin
+# sed con valores interpolados) y solo se tocan discos USB o SD que no contienen el
+# sistema.
 #
-# Usage: storage -l
-#        storage -a format -d <disk> [-f vfat|ext4]
-#        storage -a mount  -d <partition>
-#        storage -a umount -d <partition>
-# Exit status: 0 on success, 1 on any error (message on stderr).
+# Uso: storage -l
+#        storage -a format -d <disco> [-f vfat|ext4]
+#        storage -a mount  -d <partición>
+#        storage -a umount -d <partición>
+# Estado de salida: 0 si tiene éxito, 1 ante cualquier error (mensaje en stderr).
 
 SPOOL=/var/spool/asterisk
 FSTAB=/etc/fstab
@@ -50,7 +50,7 @@ valid_device() {
     [[ $1 =~ $DEVICE_RE ]]
 }
 
-# Name of the first partition of a disk: sdb -> sdb1, mmcblk0 -> mmcblk0p1
+# Nombre de la primera partición de un disco: sdb -> sdb1, mmcblk0 -> mmcblk0p1
 partition_name() {
     case $1 in
         mmcblk*) printf '%sp1' "$1" ;;
@@ -58,12 +58,12 @@ partition_name() {
     esac
 }
 
-# disk, part or empty
+# disco, partición o vacío
 device_type() {
     lsblk -ndo TYPE "/dev/$1" 2>/dev/null | head -n 1 | tr -d '[:space:]'
 }
 
-# Whole disk holding device $1 (itself when it is a disk)
+# Disco completo que contiene el dispositivo $1 (él mismo cuando es un disco)
 disk_of() {
     local type parent
     type=$(device_type "$1")
@@ -76,7 +76,7 @@ disk_of() {
     esac
 }
 
-# USB disks and SD cards only (udev properties of the whole disk)
+# Solo discos USB y tarjetas SD (propiedades udev del disco completo)
 is_removable() {
     local props key value
     props=$(udevadm info --query=property "--name=/dev/$1" 2>/dev/null) || return 1
@@ -90,7 +90,7 @@ is_removable() {
     return 1
 }
 
-# Disks holding the root filesystem, the other system mounts or active swap
+# Discos que contienen el sistema de archivos raíz, los demás montajes del sistema o swap activo
 system_disks() {
     local mp src name type
     {
@@ -118,15 +118,15 @@ is_system_disk() {
     return 1
 }
 
-# Every mount point of the device and its children, one per line
+# Cada punto de montaje del dispositivo y sus hijos, uno por línea
 mountpoints_of() {
     lsblk -nro MOUNTPOINT "/dev/$1" 2>/dev/null | while IFS= read -r mp; do
         [ -n "$mp" ] && printf '%s\n' "$mp"
     done
 }
 
-# Validates $DEVICE and sets DISK; refuses anything that is not a removable,
-# non-system disk.
+# Valida $DEVICE y establece DISK; rechaza todo lo que no sea un disco extraíble
+# y que no sea del sistema.
 check_device() {
     valid_device "$DEVICE" || die "Invalid device"
     DEVTYPE=$(device_type "$DEVICE")
@@ -141,7 +141,7 @@ check_device() {
     return 0
 }
 
-# Sets FS_TYPE and FS_UUID from `blkid -o export` (parsed, never evaluated)
+# Establece FS_TYPE y FS_UUID a partir de `blkid -o export` (analizado, nunca evaluado)
 read_fs_info() {
     local line
     FS_TYPE=''
@@ -159,8 +159,8 @@ read_fs_info() {
     [[ $FS_UUID =~ ^[A-Za-z0-9-]{1,64}$ ]]
 }
 
-# Rewrites FSTAB without any entry whose mount point is SPOOL and appends $1
-# when given. A copy of the previous file is kept in FSTAB_BACKUP.
+# Reescribe FSTAB sin ninguna entrada cuyo punto de montaje sea SPOOL y agrega $1
+# cuando se indica. Se conserva una copia del archivo anterior en FSTAB_BACKUP.
 fstab_replace() {
     local newline=$1 tmp
     cp -p -- "$FSTAB" "$FSTAB_BACKUP" || return 1
@@ -228,17 +228,17 @@ action_mount() {
         uid=$(id -u asterisk) && gid=$(id -g asterisk) || die "No asterisk user"
         [[ $uid =~ ^[0-9]+$ && $gid =~ ^[0-9]+$ ]] || die "No asterisk user"
         opts+=",uid=$uid,gid=$gid,umask=0022,shortname=mixed,utf8=1,flush"
-        # FAT has no extended attributes: label the whole mount like the spool
-        # it replaces (asterisk_spool_t), not dosfs_t, so confined services
-        # keep their access. Only a plain context without commas (they would
-        # split the mount options) is used.
+        # FAT no tiene atributos extendidos: se etiqueta todo el montaje como el spool
+        # que reemplaza (asterisk_spool_t), no como dosfs_t, para que los servicios confinados
+        # conserven su acceso. Solo se usa un contexto simple sin comas (dividirían
+        # las opciones de montaje).
         if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled; then
             ctx=$(matchpathcon -n "$SPOOL" 2>/dev/null)
             [[ $ctx =~ ^[a-z0-9_]+:[a-z0-9_]+:[a-z0-9_]+:s[0-9]+$ ]] && opts+=",context=$ctx"
         fi
     fi
 
-    # Copy the current spool onto the device before it hides the old one.
+    # Copia el spool actual al dispositivo antes de que oculte el anterior.
     stage=$(mktemp -d "$STAGE_PARENT/issabel-storage.XXXXXX") || die "mktemp failed"
     if ! mount -t "$FS_TYPE" -o "$opts" "/dev/$DEVICE" "$stage"; then
         rmdir -- "$stage"
@@ -248,7 +248,7 @@ action_mount() {
     if [ "$FS_TYPE" = vfat ]; then
         rsync -rt --modify-window=1 "$SPOOL/" "$stage/" || rc=1
     else
-        # -a keeps owners and modes (the spool belongs to asterisk)
+        # -a conserva propietarios y modos (el spool pertenece a asterisk)
         rsync -aHX "$SPOOL/" "$stage/" || rc=1
     fi
     for d in "${SPOOL_DIRS[@]}"; do
@@ -281,9 +281,9 @@ action_umount() {
     return 0
 }
 
-# One line per removable disk or partition:
-#   NAME TYPE DISK SIZE FSTYPES MOUNTPOINT   ("-" for an empty field)
-# FSTYPES of a disk lists the filesystems of its partitions (comma separated).
+# Una línea por disco o partición extraíble:
+#   NAME TYPE DISK SIZE FSTYPES MOUNTPOINT   ("-" para un campo vacío)
+# FSTYPES de un disco lista los sistemas de archivos de sus particiones (separados por comas).
 print_list() {
     local line key value name type pk size fst mp disk
     local -A dtype dparent dsize dfs dmp disk_fs removable

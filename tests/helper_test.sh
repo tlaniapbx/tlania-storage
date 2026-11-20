@@ -1,15 +1,15 @@
 #!/bin/bash
-# Tests for the root helper (setup/usr/share/issabel/privileged/storage) and
-# the request handler run by storage.service (storage.sh). Every external
-# command they use (udevadm, lsblk, blkid, findmnt, mount, umount, parted,
-# wipefs, mkfs.*, rsync, chown, sed, id, systemctl, restorecon) is replaced
-# by a stub on PATH that logs its argv and answers from a table, so nothing
-# touches real disks, /etc/fstab or the spool. Flows that write fstab or the
-# spool source the scripts and point FSTAB, SPOOL and STAGE_PARENT at a
-# scratch directory.
+# Pruebas del helper de root (setup/usr/share/issabel/privileged/storage) y
+# del manejador de peticiones ejecutado por storage.service (storage.sh). Cada comando
+# externo que usan (udevadm, lsblk, blkid, findmnt, mount, umount, parted,
+# wipefs, mkfs.*, rsync, chown, sed, id, systemctl, restorecon) se reemplaza
+# por un stub en PATH que registra su argv y responde desde una tabla, de modo que nada
+# toca discos reales, /etc/fstab ni el spool. Los flujos que escriben fstab o el
+# spool cargan los scripts con source y apuntan FSTAB, SPOOL y STAGE_PARENT a un
+# directorio temporal.
 #
-# Usage: bash tests/helper_test.sh              (exits 1 on any FAIL)
-#        STORAGE_REPO=<other checkout> bash tests/helper_test.sh
+# Uso: bash tests/helper_test.sh              (termina con 1 ante cualquier FAIL)
+#        STORAGE_REPO=<otra copia> bash tests/helper_test.sh
 set -u
 
 REPO=${STORAGE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -28,8 +28,8 @@ mkdir -p "$STUBS"
 export STUB_LOG=$SCRATCH/calls.log
 export STUB_TABLE=$SCRATCH/table.tsv
 
-# Stub: logs "name args" and prints the answer of the last table row whose
-# first column equals "name args" (columns: key, exit code, printf %b text).
+# Stub: registra "name args" e imprime la respuesta de la última fila de la tabla cuya
+# primera columna es igual a "name args" (columnas: clave, código de salida, texto printf %b).
 cat >"$STUBS/_stub" <<'EOF'
 #!/bin/bash
 name=${0##*/}
@@ -66,7 +66,7 @@ none_of() {
     return 0
 }
 
-# Answers for a USB disk sdb (partition sdb1) next to a SATA system disk sda.
+# Respuestas para un disco USB sdb (partición sdb1) junto a un disco de sistema SATA sda.
 usb_disk() {
     answer "lsblk -ndo TYPE /dev/sdb" 0 'disk\n'
     answer "lsblk -ndo TYPE /dev/sdb1" 0 'part\n'
@@ -79,7 +79,7 @@ usb_disk() {
 
 [ -f "$HELPER" ] || fail "helper exists"
 
-# --- hostile devices never reach a command ---
+# --- los dispositivos hostiles nunca llegan a un comando ---
 HOSTILE=('sdb;id' 'sdb$(touch PWNED)' 'sdb`id`' $'sdb\nsdc' 'sdb ' '../sdb' '-rf' 'nvme0n1'
     'mmcblk1boot0' 'sdb/d;e touch PWNED;#' 'sdb|id' '')
 for action in format mount umount; do
@@ -110,7 +110,7 @@ reset
 bash "$HELPER" -a reboot -d sdb >/dev/null 2>&1
 ok "unknown action refused" [ $? -eq 1 ]
 
-# --- device policy ---
+# --- política de dispositivos ---
 reset
 usb_disk
 answer "udevadm info --query=property --name=/dev/sdb" 0 'ID_BUS=ata\nID_PATH_TAG=pci-0000_00_17_0-ata-2_0\n'
@@ -168,7 +168,7 @@ out=$(bash "$HELPER" -l 2>/dev/null)
 expected=$'sdb disk sdb 7.5G vfat -\nsdb1 part sdb 7.5G vfat /var/spool/asterisk'
 ok "list: only the USB disk and its partition" [ "$out" = "$expected" ]
 
-# --- mount and umount (sourced; fstab and spool in the scratch directory) ---
+# --- mount y umount (con source; fstab y spool en el directorio temporal) ---
 run_sourced() {
     (
         cd "$SCRATCH" || exit 1
@@ -204,7 +204,7 @@ if grep -q '^main()' "$HELPER"; then
     ok "mount sdb1: backup of the previous fstab" eval '[ "$(cat "$SCRATCH/fstab.bak")" = "$(printf %s "$FSTAB_ORIG")" ]'
     ok "mount sdb1: no sed on fstab" none_of sed
 
-    # SELinux enabled: the FAT mount gets the label of the spool
+    # SELinux habilitado: el montaje FAT recibe la etiqueta del spool
     reset
     usb_disk
     printf '%s' "$FSTAB_ORIG" >"$SCRATCH/fstab"
@@ -215,7 +215,7 @@ if grep -q '^main()' "$HELPER"; then
     run_sourced -a mount -d sdb1 >/dev/null 2>&1
     ok "mount sdb1 with SELinux: mounted with the spool context" called "mount -t vfat -o $opts,context=system_u:object_r:asterisk_spool_t:s0 /dev/sdb1 $SCRATCH/spool"
     ok "mount sdb1 with SELinux: context kept in fstab" grep -Fq "$opts,context=system_u:object_r:asterisk_spool_t:s0,nofail" "$SCRATCH/fstab"
-    # a context with categories (commas) is not passed: it would split the options
+    # un contexto con categorías (comas) no se pasa: dividiría las opciones
     reset
     usb_disk
     answer "blkid -o export /dev/sdb1" 0 'DEVNAME=/dev/sdb1\nUUID=1234-ABCD\nTYPE=vfat\n'
@@ -224,7 +224,7 @@ if grep -q '^main()' "$HELPER"; then
     answer "matchpathcon -n $SCRATCH/spool" 0 'system_u:object_r:asterisk_spool_t:s0:c0,c1\n'
     run_sourced -a mount -d sdb1 >/dev/null 2>&1
     ok "mount sdb1: context with commas not used" called "mount -t vfat -o $opts /dev/sdb1 $SCRATCH/spool"
-    # SELinux disabled: no context
+    # SELinux deshabilitado: sin contexto
     reset
     usb_disk
     answer "blkid -o export /dev/sdb1" 0 'DEVNAME=/dev/sdb1\nUUID=1234-ABCD\nTYPE=vfat\n'
@@ -268,7 +268,7 @@ else
     fail "helper can be sourced for the mount/umount checks (main function)"
 fi
 
-# --- request handler (storage.service) ---
+# --- manejador de peticiones (storage.service) ---
 if [ -f "$HANDLER" ]; then
     REQ=$SCRATCH/requests
     FAKE=$SCRATCH/fake-helper
@@ -314,8 +314,8 @@ sdc1'; do
     ok "handler: helper error reported" eval '[ -f "$REQ/error" ] && [ ! -L "$REQ/error" ] && grep -q boom "$REQ/error"'
     ok "handler: error written without following a symlink" [ "$(cat "$SCRATCH/victim")" = keep ]
 
-    # "error" planted as a symlink to a directory: mv -T replaces the link
-    # instead of dropping the report into the directory (verifier probe A)
+    # "error" plantado como symlink a un directorio: mv -T reemplaza el enlace
+    # en lugar de dejar el informe dentro del directorio (sonda A del verificador)
     reset
     rm -rf "$REQ/error" "$SCRATCH/outside"
     mkdir "$SCRATCH/outside"
@@ -323,7 +323,7 @@ sdc1'; do
     printf 'sdb9\n' >"$REQ/umount"
     run_handler
     ok "handler: error not dropped into a symlinked directory" eval '[ -z "$(ls -A "$SCRATCH/outside")" ] && [ -f "$REQ/error" ] && [ ! -L "$REQ/error" ]'
-    # a FIFO request is refused without blocking
+    # una petición FIFO se rechaza sin bloquearse
     reset
     rm -f "$REQ/mount"; mkfifo "$REQ/mount"
     ok "handler: FIFO request refused without hanging" eval 'timeout 5 bash -c "$(declare -f run_handler); run_handler" >/dev/null 2>&1; [ $? -ne 124 ] && none_of helper'

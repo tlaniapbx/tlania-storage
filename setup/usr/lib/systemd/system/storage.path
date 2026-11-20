@@ -2,7 +2,7 @@
 Description=Issabel storage module request watcher
 
 [Path]
-# The web module (user asterisk) drops a "mount" or "umount" file here.
+# El módulo web (usuario asterisk) deja aquí un archivo "mount" o "umount".
 PathChanged=/usr/share/issabel/storage/
 
 [Install]

@@ -14,11 +14,11 @@ BuildRequires: systemd-rpm-macros
 # %%post: issabel-menumerge; %%preun: issabel-menuremove
 Requires(post): issabel-framework >= 5.0.0-11
 Requires(preun): issabel-framework >= 5.0.0-11
-# issabel-helper (sudo), PHP 8.5 framework, Smarty 5
+# issabel-helper (sudo), framework PHP 8.5, Smarty 5
 Requires: issabel-framework >= 5.0.0-11
-# menu parent "system"
+# padre del menú "system"
 Requires: issabel-system
-# root helper: lsblk, blkid, findmnt, wipefs, mount (util-linux), parted,
+# helper de root: lsblk, blkid, findmnt, wipefs, mount (util-linux), parted,
 # mkfs.vfat (dosfstools), mkfs.ext4 (e2fsprogs), rsync, awk, udevadm
 Requires: util-linux
 Requires: parted
@@ -42,31 +42,31 @@ stored on it.
 %install
 rm -rf %{buildroot}
 
-# Web module
+# Módulo web
 mkdir -p %{buildroot}/var/www/html/modules/
 mv modules/storage %{buildroot}/var/www/html/modules/
 
-# Root helper (issabel-helper storage ...), request handler and its units
+# Helper de root (issabel-helper storage ...), manejador de solicitudes y sus unidades
 install -D -m 0755 setup/usr/share/issabel/privileged/storage %{buildroot}%{_datadir}/issabel/privileged/storage
 install -D -m 0755 setup/usr/libexec/issabel-storage/storage.sh %{buildroot}%{_libexecdir}/issabel-storage/storage.sh
 install -D -m 0644 setup/usr/lib/systemd/system/storage.path %{buildroot}%{_unitdir}/storage.path
 install -D -m 0644 setup/usr/lib/systemd/system/storage.service %{buildroot}%{_unitdir}/storage.service
 install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-storage.preset %{buildroot}%{_presetdir}/90-issabel-storage.preset
 
-# Mount/unmount requests written by the web server (user asterisk)
+# Solicitudes de montaje/desmontaje escritas por el servidor web (usuario asterisk)
 mkdir -p %{buildroot}%{_datadir}/issabel/storage
 
-# Data the %%post scriptlet needs (menu.xml)
+# Datos que necesita el scriptlet %%post (menu.xml)
 mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 
-# Add the module to Issabel menus.
+# Agregar el módulo a los menús de Issabel.
 issabel-menumerge "$pathModule/menu.xml"
 
-# Enabled through 90-issabel-storage.preset; started on first install.
+# Habilitado mediante 90-issabel-storage.preset; iniciado en la primera instalación.
 %systemd_post storage.path storage.service
 if [ $1 -eq 1 ] && [ -d /run/systemd/system ]; then
     systemctl start storage.path >/dev/null 2>&1 || :

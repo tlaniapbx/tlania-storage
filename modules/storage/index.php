@@ -26,21 +26,21 @@ include_once "libs/paloSantoConfig.class.php";
 include_once "libs/paloSantoGrid.class.php";
 
 function _moduleContent(&$smarty, $module_name) {
-    //include issabel framework
+    //incluir el framework de issabel
     include_once "libs/misc.lib.php";
 
-    //include module files
+    //incluir los archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/storage.lib.php";
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -57,7 +57,7 @@ function _moduleContent(&$smarty, $module_name) {
             if (is_array($result)) {
                 $error = _tr($result[0]).(($result[1] !== '') ? ': '.$result[1] : '');
             } else {
-                // storage.service picks the request up, give it time to finish
+                // storage.service toma la petición, darle tiempo para terminar
                 if ($action !== 'format') sleep(2);
                 if (!headers_sent()) header('Refresh: 0');
             }
@@ -72,7 +72,7 @@ function scan_drives() {
     list($rc, $outdevices) = storageRun(storageHelperArgv('list'));
     list($final_devices, $devpartitions) = storageParseList(($rc == 0) ? $outdevices : '');
 
-    // common device names
+    // nombres de dispositivo comunes
     $devname = array();
     $devname['mmcblk0'] = 'Micro SD';
     $devname['mmcblk1'] = 'Internal Storage';
@@ -88,7 +88,7 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
 
     list ($final_devices, $devpartitions, $devname) = scan_drives();
 
-    // error left by storage.service (mount/umount requests)
+    // error dejado por storage.service (peticiones mount/umount)
     $errorfile = STORAGE_REQUEST_DIR.'/error';
     if (is_file($errorfile) && is_readable($errorfile)) {
         $svcerror = trim((string)file_get_contents($errorfile, FALSE, NULL, 0, 4096));
@@ -106,7 +106,7 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
     $end    = $oGrid->getEnd();
     //Fin Paginacion
 
-    // find out if we have one mounted already in /var/spool/asterisk
+    // averiguar si ya hay uno montado en /var/spool/asterisk
     $already_mounted = 0;
     foreach ($devpartitions as $parts) {
         foreach ($parts as $data) {
@@ -142,7 +142,7 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
         if (!$mounted) {
             $arrTmp[4] = '<a class="btn btn-danger" href="#formatdialog" onclick="showFormat('.storageHtml(json_encode($name)).')">'.storageHtml(_tr('Format')).'</a>';
             if (count($parts) == 1 && $already_mounted == 0) {
-                // only lets us mount drives with one partition
+                // solo permite montar unidades con una partición
                 $arrTmp[4] .= '&nbsp; <a class="btn btn-primary" href="#mountdialog" onclick="showMount('.storageHtml(json_encode($partname)).')">'.storageHtml(_tr('Mount')).'</a>';
             }
         } elseif ($mpoint == STORAGE_SPOOL) {
@@ -179,7 +179,7 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
 
     $csrf = storageCsrfInput();
 
-    // formatDevice(), mountDevice() and umountDevice() all submit #formdevice
+    // formatDevice(), mountDevice() y umountDevice() envían todos #formdevice
     $contenidoModulo .= "<div id='formatdialog' style='display:none;'>";
     $contenidoModulo .= "
         <form method='post' id='formdevice'>

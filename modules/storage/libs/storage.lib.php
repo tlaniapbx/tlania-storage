@@ -13,10 +13,10 @@
 */
 
 /*
- * Helpers of the storage module: device validation, CSRF token, argument
- * vectors for udevadm and the root helper (run through proc_open without a
- * shell), parsing of the helper's device list and the mount/unmount requests
- * handed to storage.service.
+ * Funciones auxiliares del módulo storage: validación de dispositivos, token CSRF, vectores de
+ * argumentos para udevadm y el helper de root (ejecutados mediante proc_open sin
+ * shell), análisis de la lista de dispositivos del helper y las peticiones de montaje y desmontaje
+ * entregadas a storage.service.
  */
 
 if (!defined('STORAGE_CSRF_KEY')) define('STORAGE_CSRF_KEY', 'storage_csrf');
@@ -25,7 +25,7 @@ if (!defined('STORAGE_UDEVADM')) define('STORAGE_UDEVADM', '/usr/bin/udevadm');
 if (!defined('STORAGE_REQUEST_DIR')) define('STORAGE_REQUEST_DIR', '/usr/share/issabel/storage');
 if (!defined('STORAGE_SPOOL')) define('STORAGE_SPOOL', '/var/spool/asterisk');
 
-/* USB disk or SD card name (sdb, sdb1, mmcblk0, mmcblk0p1), nothing else. */
+/* Nombre de disco USB o tarjeta SD (sdb, sdb1, mmcblk0, mmcblk0p1), nada más. */
 function storageValidDevice($s)
 {
     return is_string($s) && preg_match('/^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$/D', $s) === 1;
@@ -36,7 +36,7 @@ function storageValidFormat($s)
     return is_string($s) && in_array($s, array('vfat', 'ext4'), TRUE);
 }
 
-/* Per-session token that format, mount and unmount must send back. */
+/* Token por sesión que format, mount y unmount deben devolver. */
 function storageCsrfToken()
 {
     if (!isset($_SESSION[STORAGE_CSRF_KEY]) || !is_string($_SESSION[STORAGE_CSRF_KEY])
@@ -54,7 +54,7 @@ function storageCsrfValid($token)
         && hash_equals($_SESSION[STORAGE_CSRF_KEY], $token);
 }
 
-/* TRUE for a POST request carrying the session token. */
+/* TRUE para una petición POST que lleva el token de sesión. */
 function storageCsrfRequestValid()
 {
     if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') return FALSE;
@@ -72,7 +72,7 @@ function storageHtml($s)
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
-/* Action requested by the form: format, mount, umount or NULL (listing). */
+/* Acción solicitada por el formulario: format, mount, umount o NULL (listado). */
 function storageRequestedAction(array $post)
 {
     if (!isset($post['targetaction']) || !is_string($post['targetaction'])) return NULL;
@@ -85,7 +85,7 @@ function storageRequestedAction(array $post)
     return NULL;
 }
 
-/* Root helper argument vector, or NULL when an argument is not acceptable. */
+/* Vector de argumentos del helper de root, o NULL cuando un argumento no es aceptable. */
 function storageHelperArgv($action, $device = NULL, $format = NULL)
 {
     if ($action === 'list') return array(STORAGE_HELPER, 'storage', '-l');
@@ -105,7 +105,7 @@ function storageUdevArgv($device)
     return array(STORAGE_UDEVADM, 'info', '--query=property', '--name=/dev/'.$device);
 }
 
-/* Runs an argument vector without a shell: array(exit code, stdout, stderr). */
+/* Ejecuta un vector de argumentos sin shell: array(código de salida, stdout, stderr). */
 function storageRun(array $argv)
 {
     $pipes = array();
@@ -123,7 +123,7 @@ function storageRun(array $argv)
     return array($rc, ($out === FALSE) ? '' : $out, ($err === FALSE) ? '' : $err);
 }
 
-/* USB disk or SD card according to `udevadm info --query=property`. */
+/* Disco USB o tarjeta SD según `udevadm info --query=property`. */
 function storageIsRemovableProps($props)
 {
     foreach (preg_split('/\R/', (string)$props) as $line) {
@@ -145,9 +145,9 @@ function storageIsRemovable($device, callable $runner)
 }
 
 /*
- * Parses `storage -l` (NAME TYPE DISK SIZE FSTYPES MOUNTPOINT, "-" when
- * empty) into array(disks: name => size, partitions: disk => part =>
- * array(size, mountpoint, fstype)). Lines that do not validate are dropped.
+ * Analiza `storage -l` (NAME TYPE DISK SIZE FSTYPES MOUNTPOINT, "-" cuando está
+ * vacío) en array(disks: nombre => tamaño, partitions: disco => partición =>
+ * array(tamaño, punto de montaje, fstype)). Las líneas que no validan se descartan.
  */
 function storageParseList($output)
 {
@@ -174,9 +174,9 @@ function storageParseList($output)
 }
 
 /*
- * Hands a mount/umount request to storage.service: the device name is
- * written to a fresh file in $dir that is then renamed to "mount" or
- * "umount" (storage.path fires on the rename). FALSE when not queued.
+ * Entrega una petición mount/umount a storage.service: el nombre del dispositivo se
+ * escribe en un archivo nuevo en $dir que luego se renombra a "mount" o
+ * "umount" (storage.path se dispara con el renombrado). FALSE cuando no se encola.
  */
 function storageQueueRequest($action, $device, $dir = STORAGE_REQUEST_DIR)
 {
@@ -196,9 +196,9 @@ function storageQueueRequest($action, $device, $dir = STORAGE_REQUEST_DIR)
 }
 
 /*
- * Validates and runs one action. Returns '' on success or array(message,
- * detail) with an untranslated message; the runner is storageRun() outside
- * the tests.
+ * Valida y ejecuta una acción. Devuelve '' si tiene éxito o array(mensaje,
+ * detalle) con un mensaje sin traducir; el ejecutor es storageRun() fuera de
+ * las pruebas.
  */
 function storageDoAction($action, $device, $format, callable $runner, $dir = STORAGE_REQUEST_DIR)
 {
@@ -216,7 +216,7 @@ function storageDoAction($action, $device, $format, callable $runner, $dir = STO
     return array('Invalid action', '');
 }
 
-/* Bytes used on the filesystem mounted on $mpoint, -1 when unknown. */
+/* Bytes usados en el sistema de archivos montado en $mpoint, -1 cuando se desconoce. */
 function storageUsedBytes($mpoint)
 {
     if (!is_string($mpoint) || $mpoint === '' || $mpoint[0] !== '/' || !is_dir($mpoint)) return -1;

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Static packaging and source checks for issabel-storage on EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado y fuentes de issabel-storage en EL10 (AlmaLinux 10,
 # dnf, systemd, PHP 8.5).
-# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
-#        STORAGE_REPO=<other checkout> bash tests/packaging_test.sh
+# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
+#        STORAGE_REPO=<otra copia> bash tests/packaging_test.sh
 set -u
 
 REPO=${STORAGE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -13,19 +13,19 @@ UNITS=$REPO/setup/usr/lib/systemd/system
 fails=0
 pass() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS when the command succeeds
+# check "description" command...: PASS cuando el comando tiene éxito
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS when the command fails (pattern absent)
+# refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
 
-# Spec without %changelog (history may mention removed things).
+# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
 BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Scriptlets only (%pre, %post, %preun, %postun), up to %files.
+# Solo scriptlets (%pre, %post, %preun, %postun), hasta %files.
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# %files section only.
+# Solo la sección %files.
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 
-# --- spec: dependencies ---
+# --- spec: dependencias ---
 for p in parted dosfstools e2fsprogs rsync util-linux systemd; do
     check "spec: requires $p" grep -Eq "^Requires:[[:space:]]*$p([[:space:]]|$)" <<<"$BODY"
 done
@@ -80,7 +80,7 @@ check "storage.path: watches the request directory" grep -Fxq 'PathChanged=/usr/
 # --- menu.xml ---
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 
-# --- shell scripts ---
+# --- scripts de shell ---
 for f in "$REPO/setup/usr/share/issabel/privileged/storage" "$REPO/setup/usr/libexec/issabel-storage/storage.sh"; do
     check "bash -n ${f#"$REPO"/}" bash -n "$f"
     refute "${f#"$REPO"/}: no eval" grep -Eq '(^|[^a-z_])eval[[:space:]]' "$f"
@@ -88,7 +88,7 @@ for f in "$REPO/setup/usr/share/issabel/privileged/storage" "$REPO/setup/usr/lib
     refute "${f#"$REPO"/}: no chown user.group syntax" grep -Eq 'chown[[:space:]]+(-R[[:space:]]+)?asterisk\.asterisk' "$f"
 done
 
-# --- module sources ---
+# --- fuentes del módulo ---
 refute "module: no shell execution (exec, system, passthru, shell_exec, popen)" \
     grep -rEq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)[[:space:]]*\(' --include=*.php "$MOD"
 refute "module: no -list helper option" grep -rq -- '-list' --include=*.php "$MOD"

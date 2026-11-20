@@ -1,22 +1,22 @@
 #!/bin/bash
-# Runs as root from storage.service whenever storage.path sees a change in
-# REQUEST_DIR. The web module (user asterisk) writes a "mount" or "umount"
-# file there holding only the device name. The directory is writable by
-# asterisk, so the request is untrusted: it must be a regular file of at most
-# 32 bytes whose content matches DEVICE_RE, it reaches the helper as a single
-# argument and the error report is written through a fresh file renamed into
-# place (never through a path asterisk could have turned into a symlink).
+# Se ejecuta como root desde storage.service cada vez que storage.path detecta un cambio en
+# REQUEST_DIR. El módulo web (usuario asterisk) escribe allí un archivo "mount" o "umount"
+# que contiene solo el nombre del dispositivo. El directorio es escribible por
+# asterisk, por lo que la petición no es confiable: debe ser un archivo regular de como máximo
+# 32 bytes cuyo contenido coincida con DEVICE_RE, llega al helper como un único
+# argumento y el informe de error se escribe mediante un archivo nuevo renombrado a su
+# lugar (nunca mediante una ruta que asterisk pudiera haber convertido en symlink).
 
 REQUEST_DIR=/usr/share/issabel/storage
 HELPER=/usr/share/issabel/privileged/storage
 DEVICE_RE='^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$'
 
 write_error() {
-    # REQUEST_DIR is 1770 root:asterisk (sticky): asterisk cannot rename or
-    # replace root-owned files there, so the temporary file and the renamed
-    # "error" stay ours until the final chown -h hands "error" to asterisk
-    # (the web module reads and removes it). mv -T replaces an "error"
-    # symlink planted by asterisk instead of following it.
+    # REQUEST_DIR es 1770 root:asterisk (sticky): asterisk no puede renombrar ni
+    # reemplazar allí archivos de root, por lo que el archivo temporal y el
+    # "error" renombrado siguen siendo nuestros hasta que el chown -h final entrega "error" a asterisk
+    # (el módulo web lo lee y lo elimina). mv -T reemplaza un symlink
+    # "error" plantado por asterisk en lugar de seguirlo.
     local tmp
     tmp=$(mktemp "$REQUEST_DIR/.error.XXXXXX") || return 1
     printf '%s\n' "$1" >"$tmp"
@@ -25,14 +25,14 @@ write_error() {
     chown -h asterisk:asterisk -- "$REQUEST_DIR/error" 2>/dev/null
 }
 
-# Prints the device of request file $1, or fails when it is not acceptable.
+# Imprime el dispositivo del archivo de petición $1, o falla cuando no es aceptable.
 read_request() {
     local size device
     [ -f "$1" ] && [ ! -L "$1" ] || return 1
     size=$(stat -c %s -- "$1") || return 1
     [ "$size" -le 32 ] || return 1
-    # no-follow, non-blocking read: a symlink or FIFO swapped in after the
-    # checks above is refused instead of followed or waited on
+    # lectura sin seguir enlaces y sin bloqueo: un symlink o FIFO intercambiado después de las
+    # verificaciones anteriores se rechaza en lugar de seguirse o esperarse
     device=$(dd if="$1" bs=32 count=1 iflag=nofollow,nonblock status=none) || return 1
     [[ $device =~ $DEVICE_RE ]] || return 1
     printf '%s' "$device"
