@@ -1,6 +1,6 @@
 [Unit]
-Description=Issabel storage module mount and unmount requests
+Description=Tlania storage module mount and unmount requests
 
 [Service]
 Type=oneshot
-ExecStart=/usr/libexec/issabel-storage/storage.sh
+ExecStart=/usr/libexec/tlania-storage/storage.sh

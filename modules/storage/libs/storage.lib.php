@@ -20,9 +20,9 @@
  */
 
 if (!defined('STORAGE_CSRF_KEY')) define('STORAGE_CSRF_KEY', 'storage_csrf');
-if (!defined('STORAGE_HELPER')) define('STORAGE_HELPER', '/usr/bin/issabel-helper');
+if (!defined('STORAGE_HELPER')) define('STORAGE_HELPER', '/usr/bin/tlania-helper');
 if (!defined('STORAGE_UDEVADM')) define('STORAGE_UDEVADM', '/usr/bin/udevadm');
-if (!defined('STORAGE_REQUEST_DIR')) define('STORAGE_REQUEST_DIR', '/usr/share/issabel/storage');
+if (!defined('STORAGE_REQUEST_DIR')) define('STORAGE_REQUEST_DIR', '/usr/share/tlania/storage');
 if (!defined('STORAGE_SPOOL')) define('STORAGE_SPOOL', '/var/spool/asterisk');
 
 /* Nombre de disco USB o tarjeta SD (sdb, sdb1, mmcblk0, mmcblk0p1), nada más. */

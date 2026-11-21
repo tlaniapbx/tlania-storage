@@ -1,9 +1,9 @@
 [Unit]
-Description=Issabel storage module request watcher
+Description=Tlania storage module request watcher
 
 [Path]
 # El módulo web (usuario asterisk) deja aquí un archivo "mount" o "umount".
-PathChanged=/usr/share/issabel/storage/
+PathChanged=/usr/share/tlania/storage/
 
 [Install]
 WantedBy=multi-user.target

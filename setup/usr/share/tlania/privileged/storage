@@ -16,7 +16,7 @@
 # | limitations under the License.                                       |
 # +----------------------------------------------------------------------+
 #
-# Helper de root del módulo storage, ejecutado mediante issabel-helper (sudo) o por
+# Helper de root del módulo storage, ejecutado mediante tlania-helper (sudo) o por
 # storage.service. Todo argumento proviene de la interfaz web y no es
 # confiable: el dispositivo debe coincidir con DEVICE_RE, el sistema de archivos debe estar en la
 # lista de permitidos, cada comando recibe sus argumentos como palabras separadas (sin eval, sin
@@ -31,7 +31,7 @@
 
 SPOOL=/var/spool/asterisk
 FSTAB=/etc/fstab
-FSTAB_BACKUP=/etc/fstab.issabel-storage.bak
+FSTAB_BACKUP=/etc/fstab.tlania-storage.bak
 STAGE_PARENT=/run
 SWAPS=/proc/swaps
 DEVICE_RE='^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$'
@@ -239,7 +239,7 @@ action_mount() {
     fi
 
     # Copia el spool actual al dispositivo antes de que oculte el anterior.
-    stage=$(mktemp -d "$STAGE_PARENT/issabel-storage.XXXXXX") || die "mktemp failed"
+    stage=$(mktemp -d "$STAGE_PARENT/tlania-storage.XXXXXX") || die "mktemp failed"
     if ! mount -t "$FS_TYPE" -o "$opts" "/dev/$DEVICE" "$stage"; then
         rmdir -- "$stage"
         die "Error mounting $DEVICE"

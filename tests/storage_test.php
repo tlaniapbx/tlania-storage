@@ -122,13 +122,13 @@ section('device validation', function () use ($hostile) {
 });
 
 section('argument vectors', function () use ($hostile) {
-    check('list asks the helper for -l', storageHelperArgv('list') === array('/usr/bin/issabel-helper', 'storage', '-l'));
+    check('list asks the helper for -l', storageHelperArgv('list') === array('/usr/bin/tlania-helper', 'storage', '-l'));
     check('format argv', storageHelperArgv('format', 'sdb', 'ext4')
-        === array('/usr/bin/issabel-helper', 'storage', '-a', 'format', '-d', 'sdb', '-f', 'ext4'));
+        === array('/usr/bin/tlania-helper', 'storage', '-a', 'format', '-d', 'sdb', '-f', 'ext4'));
     check('mount argv', storageHelperArgv('mount', 'mmcblk0p1')
-        === array('/usr/bin/issabel-helper', 'storage', '-a', 'mount', '-d', 'mmcblk0p1'));
+        === array('/usr/bin/tlania-helper', 'storage', '-a', 'mount', '-d', 'mmcblk0p1'));
     check('umount argv', storageHelperArgv('umount', 'sdb1')
-        === array('/usr/bin/issabel-helper', 'storage', '-a', 'umount', '-d', 'sdb1'));
+        === array('/usr/bin/tlania-helper', 'storage', '-a', 'umount', '-d', 'sdb1'));
     check('format with unknown filesystem refused', is_null(storageHelperArgv('format', 'sdb', 'ntfs')));
     check('unknown action refused', is_null(storageHelperArgv('wipe', 'sdb')));
     foreach ($hostile as $d) {
@@ -199,15 +199,15 @@ section('actions', function () use ($hostile, $fakeRunner, &$calls, &$answers, $
     check('SATA disk: format refused', $r === array('Permission denied', ''));
     check('SATA disk: helper not called', count($calls) == 1 && $calls[0][0] === '/usr/bin/udevadm');
 
-    $answers = array('/usr/bin/udevadm' => array(0, $USB, ''), '/usr/bin/issabel-helper' => array(0, '', ''));
+    $answers = array('/usr/bin/udevadm' => array(0, $USB, ''), '/usr/bin/tlania-helper' => array(0, '', ''));
     $calls = array();
     $r = storageDoAction('format', 'sdb', 'ext4', $fakeRunner, $scratch);
     check('USB disk: format succeeds', $r === '');
     check('USB disk: udevadm then helper with exact argv', $calls === array(
         array('/usr/bin/udevadm', 'info', '--query=property', '--name=/dev/sdb'),
-        array('/usr/bin/issabel-helper', 'storage', '-a', 'format', '-d', 'sdb', '-f', 'ext4')), json_encode($calls));
+        array('/usr/bin/tlania-helper', 'storage', '-a', 'format', '-d', 'sdb', '-f', 'ext4')), json_encode($calls));
 
-    $answers['/usr/bin/issabel-helper'] = array(1, '', "Permission denied: sdb holds the system\n");
+    $answers['/usr/bin/tlania-helper'] = array(1, '', "Permission denied: sdb holds the system\n");
     $r = storageDoAction('format', 'sdb', 'vfat', $fakeRunner, $scratch);
     check('helper failure reported with its message', $r === array('Could not format', 'Permission denied: sdb holds the system'));
 

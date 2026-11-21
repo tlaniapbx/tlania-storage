@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pruebas del helper de root (setup/usr/share/issabel/privileged/storage) y
+# Pruebas del helper de root (setup/usr/share/tlania/privileged/storage) y
 # del manejador de peticiones ejecutado por storage.service (storage.sh). Cada comando
 # externo que usan (udevadm, lsblk, blkid, findmnt, mount, umount, parted,
 # wipefs, mkfs.*, rsync, chown, sed, id, systemctl, restorecon) se reemplaza
@@ -13,8 +13,8 @@
 set -u
 
 REPO=${STORAGE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-HELPER=$REPO/setup/usr/share/issabel/privileged/storage
-HANDLER=$REPO/setup/usr/libexec/issabel-storage/storage.sh
+HELPER=$REPO/setup/usr/share/tlania/privileged/storage
+HANDLER=$REPO/setup/usr/libexec/tlania-storage/storage.sh
 
 fails=0
 pass() { echo "PASS: $*"; }
@@ -197,7 +197,7 @@ if grep -q '^main()' "$HELPER"; then
     ok "mount sdb1: blkid output not evaluated" [ ! -e "$SCRATCH/PWNED" ]
     opts="rw,relatime,nosuid,nodev,uid=990,gid=991,umask=0022,shortname=mixed,utf8=1,flush"
     ok "mount sdb1: mounted on the spool" called "mount -t vfat -o $opts /dev/sdb1 $SCRATCH/spool"
-    ok "mount sdb1: spool copied first" grep -q "^rsync -rt --modify-window=1 $SCRATCH/spool/ $SCRATCH/run/issabel-storage\." "$STUB_LOG"
+    ok "mount sdb1: spool copied first" grep -q "^rsync -rt --modify-window=1 $SCRATCH/spool/ $SCRATCH/run/tlania-storage\." "$STUB_LOG"
     ok "mount sdb1: old spool entry removed" eval '! grep -q "^/dev/sdb1 " "$SCRATCH/fstab"'
     ok "mount sdb1: UUID entry added" grep -Fxq "UUID=1234-ABCD $SCRATCH/spool vfat $opts,nofail,x-systemd.device-timeout=1s 0 0" "$SCRATCH/fstab"
     ok "mount sdb1: other entries and comments kept" eval 'grep -Fxq "UUID=aaaa / xfs defaults 0 0" "$SCRATCH/fstab" && grep -Fxq "# $SCRATCH/spool old comment" "$SCRATCH/fstab"'
@@ -328,7 +328,7 @@ sdc1'; do
     rm -f "$REQ/mount"; mkfifo "$REQ/mount"
     ok "handler: FIFO request refused without hanging" eval 'timeout 5 bash -c "$(declare -f run_handler); run_handler" >/dev/null 2>&1; [ $? -ne 124 ] && none_of helper'
 else
-    fail "request handler exists (setup/usr/libexec/issabel-storage/storage.sh)"
+    fail "request handler exists (setup/usr/libexec/tlania-storage/storage.sh)"
 fi
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi

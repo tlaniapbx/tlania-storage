@@ -1,23 +1,23 @@
 %define modname storage
 
-Summary: Issabel Storage
-Name: issabel-storage
+Summary: Tlania Storage
+Name: tlania-storage
 Version: 4.0.0
 Release: 6
 License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 BuildArch: noarch
 
 BuildRequires: systemd-rpm-macros
 
-# %%post: issabel-menumerge; %%preun: issabel-menuremove
-Requires(post): issabel-framework >= 5.0.0-11
-Requires(preun): issabel-framework >= 5.0.0-11
-# issabel-helper (sudo), framework PHP 8.5, Smarty 5
-Requires: issabel-framework >= 5.0.0-11
+# %%post: tlania-menumerge; %%preun: tlania-menuremove
+Requires(post): tlania-framework >= 5.0.0-11
+Requires(preun): tlania-framework >= 5.0.0-11
+# tlania-helper (sudo), framework PHP 8.5, Smarty 5
+Requires: tlania-framework >= 5.0.0-11
 # padre del menú "system"
-Requires: issabel-system
+Requires: tlania-system
 # helper de root: lsblk, blkid, findmnt, wipefs, mount (util-linux), parted,
 # mkfs.vfat (dosfstools), mkfs.ext4 (e2fsprogs), rsync, awk, udevadm
 Requires: util-linux
@@ -32,7 +32,7 @@ Requires: systemd-udev
 %{?systemd_requires}
 
 %description
-Issabel Storage: formats USB disks and SD cards and mounts one of them as
+Tlania Storage: formats USB disks and SD cards and mounts one of them as
 the Asterisk spool (/var/spool/asterisk), so recordings and voicemail are
 stored on it.
 
@@ -46,27 +46,27 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}/var/www/html/modules/
 mv modules/storage %{buildroot}/var/www/html/modules/
 
-# Helper de root (issabel-helper storage ...), manejador de solicitudes y sus unidades
-install -D -m 0755 setup/usr/share/issabel/privileged/storage %{buildroot}%{_datadir}/issabel/privileged/storage
-install -D -m 0755 setup/usr/libexec/issabel-storage/storage.sh %{buildroot}%{_libexecdir}/issabel-storage/storage.sh
+# Helper de root (tlania-helper storage ...), manejador de solicitudes y sus unidades
+install -D -m 0755 setup/usr/share/tlania/privileged/storage %{buildroot}%{_datadir}/tlania/privileged/storage
+install -D -m 0755 setup/usr/libexec/tlania-storage/storage.sh %{buildroot}%{_libexecdir}/tlania-storage/storage.sh
 install -D -m 0644 setup/usr/lib/systemd/system/storage.path %{buildroot}%{_unitdir}/storage.path
 install -D -m 0644 setup/usr/lib/systemd/system/storage.service %{buildroot}%{_unitdir}/storage.service
-install -D -m 0644 setup/usr/lib/systemd/system-preset/90-issabel-storage.preset %{buildroot}%{_presetdir}/90-issabel-storage.preset
+install -D -m 0644 setup/usr/lib/systemd/system-preset/90-tlania-storage.preset %{buildroot}%{_presetdir}/90-tlania-storage.preset
 
 # Solicitudes de montaje/desmontaje escritas por el servidor web (usuario asterisk)
-mkdir -p %{buildroot}%{_datadir}/issabel/storage
+mkdir -p %{buildroot}%{_datadir}/tlania/storage
 
 # Datos que necesita el scriptlet %%post (menu.xml)
-mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mkdir -p    %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
 
 %post
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 
-# Agregar el módulo a los menús de Issabel.
-issabel-menumerge "$pathModule/menu.xml"
+# Agregar el módulo a los menús de Tlania.
+tlania-menumerge "$pathModule/menu.xml"
 
-# Habilitado mediante 90-issabel-storage.preset; iniciado en la primera instalación.
+# Habilitado mediante 90-tlania-storage.preset; iniciado en la primera instalación.
 %systemd_post storage.path storage.service
 if [ $1 -eq 1 ] && [ -d /run/systemd/system ]; then
     systemctl start storage.path >/dev/null 2>&1 || :
@@ -75,7 +75,7 @@ fi
 %preun
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete Storage menus"
-  issabel-menuremove "%{modname}"
+  tlania-menuremove "%{modname}"
 fi
 %systemd_preun storage.path storage.service
 
@@ -87,14 +87,14 @@ fi
 %license LICENSE
 %doc README.md
 /var/www/html/modules/storage
-%attr(0755, root, root) %{_datadir}/issabel/privileged/storage
-%dir %{_libexecdir}/issabel-storage
-%attr(0755, root, root) %{_libexecdir}/issabel-storage/storage.sh
+%attr(0755, root, root) %{_datadir}/tlania/privileged/storage
+%dir %{_libexecdir}/tlania-storage
+%attr(0755, root, root) %{_libexecdir}/tlania-storage/storage.sh
 %{_unitdir}/storage.path
 %{_unitdir}/storage.service
-%{_presetdir}/90-issabel-storage.preset
-%dir %attr(1770, root, asterisk) %{_datadir}/issabel/storage
-/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
+%{_presetdir}/90-tlania-storage.preset
+%dir %attr(1770, root, asterisk) %{_datadir}/tlania/storage
+/usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-6

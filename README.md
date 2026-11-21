@@ -21,17 +21,17 @@ Modernización (rama `modernization`)
 ----
 
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + Asterisk 24**, junto con los forks
-`framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx` y `system`. Funciona con
-cualquier disco USB o tarjeta SD, no solo con el hardware de Issabel.
+`framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`. Funciona con
+cualquier disco USB o tarjeta SD, no solo con el hardware de Tlania.
 
 - **Empaquetado:** las unidades `storage.path` y `storage.service` van en `%{_unitdir}`, se
   habilitan con un preset y se manejan con las macros de systemd; el procesador de solicitudes
-  queda en `/usr/libexec/issabel-storage/storage.sh` (nada en `/usr/local`). Dependencias de
+  queda en `/usr/libexec/tlania-storage/storage.sh` (nada en `/usr/local`). Dependencias de
   EL10: `parted`, `dosfstools`, `e2fsprogs`, `rsync`, `util-linux`, `systemd-udev` e
-  `issabel-framework >= 5.0.0-7`. El RPM es dueño del directorio de solicitudes
-  `/usr/share/issabel/storage` (`root:asterisk`, 0770) y solo de sus propios archivos.
+  `tlania-framework >= 5.0.0-7`. El RPM es dueño del directorio de solicitudes
+  `/usr/share/tlania/storage` (`root:asterisk`, 0770) y solo de sus propios archivos.
 - **PHP 8.5:** sin el operador de comillas invertidas ni cadenas de shell: `udevadm` e
-  `issabel-helper` se ejecutan con `proc_open` y un arreglo de argumentos. La interfaz pedía
+  `tlania-helper` se ejecutan con `proc_open` y un arreglo de argumentos. La interfaz pedía
   `-list` al helper (ahora `-l`); el uso del disco sale de `disk_total_space()` /
   `disk_free_space()`.
 - **Seguridad:** el nombre del dispositivo se valida con
@@ -39,7 +39,7 @@ cualquier disco USB o tarjeta SD, no solo con el hardware de Issabel.
   en el helper de root. El helper solo actúa sobre discos USB o SD que no contienen el sistema
   (`/`, `/boot`, `/usr`, `/var`, `/home` ni swap), formatea solo con `vfat` o `ext4`, lee
   `blkid -o export` sin evaluarlo y reescribe `/etc/fstab` filtrando por el punto de montaje
-  exacto, con respaldo en `/etc/fstab.issabel-storage.bak` y entradas `UUID=`. Antes de montar
+  exacto, con respaldo en `/etc/fstab.tlania-storage.bak` y entradas `UUID=`. Antes de montar
   copia el spool actual con `rsync` (conserva dueños en ext4/xfs). Formatear, montar y desmontar
   exigen POST con token CSRF, y la salida se escapa. El archivo de error se escribe con un
   archivo nuevo renombrado en su lugar (nunca a través de un enlace simbólico).
@@ -73,7 +73,7 @@ GPLv2 or Later
 
 ### jQuery 3 (noviembre 2026)
 
-Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). facebox parchado para funcionar con jQuery 3.
+Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). facebox parchado para funcionar con jQuery 3.
 
 Créditos y licencia
 ----

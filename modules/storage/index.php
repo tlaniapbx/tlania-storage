@@ -26,7 +26,7 @@ include_once "libs/paloSantoConfig.class.php";
 include_once "libs/paloSantoGrid.class.php";
 
 function _moduleContent(&$smarty, $module_name) {
-    //incluir el framework de issabel
+    //incluir el framework de tlania
     include_once "libs/misc.lib.php";
 
     //incluir los archivos del módulo

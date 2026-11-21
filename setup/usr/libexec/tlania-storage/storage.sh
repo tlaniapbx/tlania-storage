@@ -7,8 +7,8 @@
 # argumento y el informe de error se escribe mediante un archivo nuevo renombrado a su
 # lugar (nunca mediante una ruta que asterisk pudiera haber convertido en symlink).
 
-REQUEST_DIR=/usr/share/issabel/storage
-HELPER=/usr/share/issabel/privileged/storage
+REQUEST_DIR=/usr/share/tlania/storage
+HELPER=/usr/share/tlania/privileged/storage
 DEVICE_RE='^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$'
 
 write_error() {

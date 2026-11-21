@@ -1,12 +1,12 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado y fuentes de issabel-storage en EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado y fuentes de tlania-storage en EL10 (AlmaLinux 10,
 # dnf, systemd, PHP 8.5).
 # Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 #        STORAGE_REPO=<otra copia> bash tests/packaging_test.sh
 set -u
 
 REPO=${STORAGE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-SPEC=$REPO/issabel-storage.spec
+SPEC=$REPO/tlania-storage.spec
 MOD=$REPO/modules/storage
 UNITS=$REPO/setup/usr/lib/systemd/system
 
@@ -30,9 +30,9 @@ for p in parted dosfstools e2fsprogs rsync util-linux systemd; do
     check "spec: requires $p" grep -Eq "^Requires:[[:space:]]*$p([[:space:]]|$)" <<<"$BODY"
 done
 check "spec: requires systemd-udev (udevadm)" grep -Eq '^Requires:[[:space:]]*systemd-udev' <<<"$BODY"
-check "spec: requires issabel-framework >= 5.0.0-11" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
-check "spec: %post requires issabel-framework (menumerge)" grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
+check "spec: requires tlania-framework >= 5.0.0-11" \
+    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
+check "spec: %post requires tlania-framework (menumerge)" grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
 check "spec: systemd-rpm-macros at build time" grep -Eq '^BuildRequires:[[:space:]]*systemd-rpm-macros' <<<"$BODY"
 check "spec: systemd scriptlet requirements" grep -Fq '%{?systemd_requires}' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
@@ -50,8 +50,8 @@ refute "spec: no raw systemctl enable/disable/stop in scriptlets" grep -Eq 'syst
 check "spec: %systemd_post for the units" grep -Eq '^%systemd_post storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
-check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
+check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
+check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' "$SPEC"
 check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
 
@@ -62,26 +62,26 @@ refute "%files: does not claim /var/www/html/modules/storage/*" grep -Eq 'module
 refute "%files: no module_installer/* glob" grep -Eq 'module_installer/\*' <<<"$FILES"
 check "%files: path unit in %{_unitdir}" grep -Fxq '%{_unitdir}/storage.path' <<<"$FILES"
 check "%files: service unit in %{_unitdir}" grep -Fxq '%{_unitdir}/storage.service' <<<"$FILES"
-check "%files: preset enabling storage.path" grep -Fxq '%{_presetdir}/90-issabel-storage.preset' <<<"$FILES"
+check "%files: preset enabling storage.path" grep -Fxq '%{_presetdir}/90-tlania-storage.preset' <<<"$FILES"
 check "%files: owns the web module" grep -Fxq '/var/www/html/modules/storage' <<<"$FILES"
-check "%files: root helper 0755 root" grep -Fxq '%attr(0755, root, root) %{_datadir}/issabel/privileged/storage' <<<"$FILES"
+check "%files: root helper 0755 root" grep -Fxq '%attr(0755, root, root) %{_datadir}/tlania/privileged/storage' <<<"$FILES"
 check "%files: request directory owned by the package, writable by asterisk" \
-    grep -Fxq '%dir %attr(1770, root, asterisk) %{_datadir}/issabel/storage' <<<"$FILES"
+    grep -Fxq '%dir %attr(1770, root, asterisk) %{_datadir}/tlania/storage' <<<"$FILES"
 check "%files: owns its module_installer directory only" \
-    grep -Fxq '/usr/share/issabel/module_installer/%{name}-%{version}-%{release}' <<<"$FILES"
-check "preset: enables storage.path" grep -Fxq 'enable storage.path' "$REPO/setup/usr/lib/systemd/system-preset/90-issabel-storage.preset"
+    grep -Fxq '/usr/share/tlania/module_installer/%{name}-%{version}-%{release}' <<<"$FILES"
+check "preset: enables storage.path" grep -Fxq 'enable storage.path' "$REPO/setup/usr/lib/systemd/system-preset/90-tlania-storage.preset"
 
 # --- units ---
 check "storage.service: runs the libexec handler" \
-    grep -Fxq 'ExecStart=/usr/libexec/issabel-storage/storage.sh' "$UNITS/storage.service"
+    grep -Fxq 'ExecStart=/usr/libexec/tlania-storage/storage.sh' "$UNITS/storage.service"
 refute "storage.service: no shell wrapper" grep -q '/bin/sh -c' "$UNITS/storage.service"
-check "storage.path: watches the request directory" grep -Fxq 'PathChanged=/usr/share/issabel/storage/' "$UNITS/storage.path"
+check "storage.path: watches the request directory" grep -Fxq 'PathChanged=/usr/share/tlania/storage/' "$UNITS/storage.path"
 
 # --- menu.xml ---
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 
 # --- scripts de shell ---
-for f in "$REPO/setup/usr/share/issabel/privileged/storage" "$REPO/setup/usr/libexec/issabel-storage/storage.sh"; do
+for f in "$REPO/setup/usr/share/tlania/privileged/storage" "$REPO/setup/usr/libexec/tlania-storage/storage.sh"; do
     check "bash -n ${f#"$REPO"/}" bash -n "$f"
     refute "${f#"$REPO"/}: no eval" grep -Eq '(^|[^a-z_])eval[[:space:]]' "$f"
     refute "${f#"$REPO"/}: no sed -i" grep -Eq 'sed[[:space:]]+-i' "$f"
