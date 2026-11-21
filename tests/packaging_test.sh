@@ -52,7 +52,14 @@ check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.pa
 check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' "$SPEC"
+check "spec: Release 7" grep -Eq '^Release:[[:space:]]*7$' "$SPEC"
+# D5: the package continues the version line of its old name, which it obsoletes below
+# this Version-Release and provides (a dnf upgrade replaces the old package).
+VR="$(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")-$(sed -n 's/^Release:[[:space:]]*//p' "$SPEC")"
+SUFFIX=$(sed -n 's/^Name:[[:space:]]*tlania-//p' "$SPEC")
+OLDNAME=$(sed -n "s/^Obsoletes:[[:space:]]*\([a-z]*-$SUFFIX\)[[:space:]]*<[[:space:]]*$VR\$/\1/p" "$SPEC")
+check "spec: Obsoletes <old>-$SUFFIX < $VR" test -n "$OLDNAME" -a "$OLDNAME" != "tlania-$SUFFIX"
+check "spec: Provides $OLDNAME = %{version}-%{release}" grep -qx "Provides: $OLDNAME = %{version}-%{release}" "$SPEC"
 check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
 
 # --- spec: %files ---

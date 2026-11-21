@@ -3,7 +3,7 @@
 Summary: Tlania Storage
 Name: tlania-storage
 Version: 4.0.0
-Release: 6
+Release: 7
 License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -30,6 +30,9 @@ Requires: coreutils
 Requires: systemd
 Requires: systemd-udev
 %{?systemd_requires}
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-storage < 4.0.0-7
+Provides: issabel-storage = %{version}-%{release}
 
 %description
 Tlania Storage: formats USB disks and SD cards and mounts one of them as
@@ -97,6 +100,9 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-7
+- Renamed from issabel-storage; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-6
 - License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
 
