@@ -29,6 +29,8 @@ list_files() {
 allowed_path() {
     case "$1" in
         "$self"|build/*|ci-out/*) return 0 ;;
+        # data of the no-issabel source gate: it lists the kept upstream hosts on purpose
+        tests/no_issabel_test.sh|tests/no_issabel/*) return 0 ;;
         *.min.js|*/node_modules/*|node_modules/*|package-lock.json|*/package-lock.json) return 0 ;;
         */libs/smarty/*|*tcpdf*|*/pear/*|*jquery*|*oauth-php*|*geoip-api-c*|*/pbxapi/lib/*) return 0 ;;
     esac
