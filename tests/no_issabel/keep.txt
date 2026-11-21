@@ -89,3 +89,4 @@ line ^El\x20panel\x20original\x20lo\x20mantiene\x20la\x20comunidad\x20de\x20Issa
 span issabelbackup(?=[-)]) in={README.md,modules/backup_restore/libs/backupFiles.lib.php,tests/live_fixes_test.php}  # L11/S9: restore accepts the Issabel 5 backup names (W3)
 span issabel-known-phones in={setup/usr/share/tlania/privileged/dhcpconfig,tests/network_dhcp_test.php}  # S9: reader of the ISC dhcpd.conf written by Issabel on EL8 (W3)
 span issabel456 in=tests/backupengine_fixes_test.php  # the test asserts the old default admin password is gone (W3)
+span no[_-]issabel  # the name of the T5.5 source gate (tests/no_issabel_test.sh, tests/no_issabel/) wherever other files refer to it
