@@ -3,8 +3,8 @@
 Summary: Issabel Storage
 Name: issabel-storage
 Version: 4.0.0
-Release: 5
-License: GPL
+Release: 6
+License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 BuildArch: noarch
@@ -97,6 +97,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-6
+- License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 4.0.0-5
 - FAT spool mounts get the SELinux label of the spool (context=), not dosfs_t.
 

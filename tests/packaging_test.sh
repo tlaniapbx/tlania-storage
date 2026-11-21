@@ -52,7 +52,7 @@ check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.pa
 check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
 check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
 check "spec: %preun removes the menus only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: Release 5" grep -Eq '^Release:[[:space:]]*5$' "$SPEC"
+check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' "$SPEC"
 check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
 
 # --- spec: %files ---
