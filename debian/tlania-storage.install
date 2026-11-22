@@ -1,0 +1,7 @@
+modules/storage var/www/html/modules
+menu.xml usr/share/tlania/module_installer/tlania-storage
+module.conf usr/share/tlania/module_installer/tlania-storage
+setup/usr/share/tlania/privileged/storage usr/share/tlania/privileged
+setup/usr/libexec/tlania-storage/storage.sh usr/libexec/tlania-storage
+setup/usr/lib/systemd/system/storage.path usr/lib/systemd/system
+setup/usr/lib/systemd/system/storage.service usr/lib/systemd/system

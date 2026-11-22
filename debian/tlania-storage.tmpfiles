@@ -1,0 +1,2 @@
+# mount/umount requests of the storage web module (asterisk writes, root reads; sticky)
+d /usr/share/tlania/storage 1770 root asterisk -

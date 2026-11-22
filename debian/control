@@ -1,0 +1,32 @@
+Source: tlania-storage
+Section: admin
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-storage
+Vcs-Browser: https://github.com/tlaniapbx/tlania-storage
+Vcs-Git: https://github.com/tlaniapbx/tlania-storage.git -b debian13
+
+Package: tlania-storage
+Architecture: all
+Depends: ${misc:Depends},
+         dosfstools,
+         e2fsprogs,
+         gawk,
+         parted,
+         rsync,
+         tlania-config-helpers (>= 5.0.0.10),
+         tlania-framework (>= 5.0.0.30),
+         tlania-system (>= 5.0.0.29),
+         udev
+Description: storage module of the Tlania web interface
+ Adds the Storage menu (under System) to the Tlania web interface: it
+ formats USB disks and SD cards and mounts one of them as the Asterisk
+ spool (/var/spool/asterisk), so recordings and voicemail are stored on
+ it.
+ .
+ The web module leaves mount and unmount requests in
+ /usr/share/tlania/storage; storage.path starts storage.service, which
+ runs the root helper on them.

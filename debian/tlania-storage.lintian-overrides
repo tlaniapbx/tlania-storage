@@ -1,0 +1,3 @@
+# Tlania is a web application whose document root is /var/www/html by design (D28, S-WEB):
+# every module lives in /var/www/html/modules, where the framework loads it from.
+dir-or-file-in-var-www [var/www/*]

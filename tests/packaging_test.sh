@@ -1,110 +1,136 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado y fuentes de tlania-storage en EL10 (AlmaLinux 10,
-# dnf, systemd, PHP 8.5).
-# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
-#        STORAGE_REPO=<otra copia> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text (and the variables and functions it names) later, in eval
+# Built .deb of tlania-storage (R2-R5, R7-R9; T15.4d): control fields, contents, units, modes and
+# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), the postrm
+# purge run on a fake root (root-safety: no link inside the request directory is followed),
+# then the static checks of the module, helper and unit sources.
+# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
+#   TLANIA_DEB_DIR=<dir with the .deb> bash tests/packaging_test.sh
 set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-REPO=${STORAGE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-SPEC=$REPO/tlania-storage.spec
-MOD=$REPO/modules/storage
-UNITS=$REPO/setup/usr/lib/systemd/system
+P=tlania-storage
+MOD=$top/modules/storage
+UNITS=$top/setup/usr/lib/systemd/system
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_all.deb
+[ -f "$deb" ] || { bad "built package $(basename "$deb") in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+dpkg-deb -x "$deb" "$T/root"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+inst=/usr/share/tlania/module_installer/$P
 
-fails=0
-pass() { echo "PASS: $*"; }
-fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS cuando el comando tiene éxito
-check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS cuando el comando falla (patrón ausente)
-refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
-
-# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Solo scriptlets (%pre, %post, %preun, %postun), hasta %files.
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# Solo la sección %files.
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
-
-# --- spec: dependencias ---
-for p in parted dosfstools e2fsprogs rsync util-linux systemd; do
-    check "spec: requires $p" grep -Eq "^Requires:[[:space:]]*$p([[:space:]]|$)" <<<"$BODY"
+# --- control fields (D24, R1-R3) ---
+check "version continues the RPM line (4.0.0-7 -> 4.0.0.8 or later)" 'dpkg --compare-versions "$ver" ge 4.0.0.8'
+check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "Architecture: all" '[ "$(field Architecture)" = all ]'
+check "Section: admin" '[ "$(field Section)" = admin ]'
+dep=$(field Depends)
+for p in tlania-framework tlania-config-helpers tlania-system parted dosfstools e2fsprogs rsync gawk udev; do
+    check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
 done
-check "spec: requires systemd-udev (udevadm)" grep -Eq '^Requires:[[:space:]]*systemd-udev' <<<"$BODY"
-check "spec: requires tlania-framework >= 5.0.0-11" \
-    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
-check "spec: %post requires tlania-framework (menumerge)" grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
-check "spec: systemd-rpm-macros at build time" grep -Eq '^BuildRequires:[[:space:]]*systemd-rpm-macros' <<<"$BODY"
-check "spec: systemd scriptlet requirements" grep -Fq '%{?systemd_requires}' <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin paths" \
-    grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
+check "no systemd-udev (not in Debian) and no coreutils/util-linux (essential)" \
+    '! tr "," "\n" <<< "$dep" | grep -qE "^ *(systemd-udev|coreutils|util-linux)( |\$)"'
+check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
+check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# --- spec: scriptlets ---
-refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
-refute "spec: no /tmp/new_module" grep -q 'new_module' <<<"$BODY"
-refute "spec: no installer.php run as root" grep -q 'installer\.php' <<<"$SCRIPTS"
-refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq "[^%]%\{(VERSION|RELEASE|NAME)\}" <<<"$SCRIPTS"
-refute "spec: no chkconfig, service or init.d" grep -Eq 'chkconfig|/sbin/service|init\.d' <<<"$BODY"
-refute "spec: no raw systemctl enable/disable/stop in scriptlets" grep -Eq 'systemctl[[:space:]]+(enable|disable|stop)' <<<"$SCRIPTS"
-check "spec: %systemd_post for the units" grep -Eq '^%systemd_post storage\.path storage\.service$' <<<"$SCRIPTS"
-check "spec: %systemd_preun for the units" grep -Eq '^%systemd_preun storage\.path storage\.service$' <<<"$SCRIPTS"
-check "spec: %systemd_postun for the units" grep -Eq '^%systemd_postun(_with_restart)? storage\.path storage\.service$' <<<"$SCRIPTS"
-check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "spec: Release 7" grep -Eq '^Release:[[:space:]]*7$' "$SPEC"
-# D5: the package continues the version line of its old name, which it obsoletes below
-# this Version-Release and provides (a dnf upgrade replaces the old package).
-VR="$(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")-$(sed -n 's/^Release:[[:space:]]*//p' "$SPEC")"
-SUFFIX=$(sed -n 's/^Name:[[:space:]]*tlania-//p' "$SPEC")
-OLDNAME=$(sed -n "s/^Obsoletes:[[:space:]]*\([a-z]*-$SUFFIX\)[[:space:]]*<[[:space:]]*$VR\$/\1/p" "$SPEC")
-check "spec: Obsoletes <old>-$SUFFIX < $VR" test -n "$OLDNAME" -a "$OLDNAME" != "tlania-$SUFFIX"
-check "spec: Provides $OLDNAME = %{version}-%{release}" grep -qx "Provides: $OLDNAME = %{version}-%{release}" "$SPEC"
-check "spec: changelog entry for 4.0.0-2" grep -Eq '^\* .* - 4\.0\.0-2$' "$SPEC"
+# --- contents (R5, R7-R9, D25) ---
+check "ships the storage module" 'has /var/www/html/modules/storage/index.php'
+check "installer directory without version: menu.xml and module.conf" 'has "$inst/menu.xml" && has "$inst/module.conf"'
+mc=$T/root$inst/module.conf
+check "module.conf: menu_remove=storage" 'grep -qx "menu_remove=storage" "$mc"'
+check "module.conf: installer=none, no database" 'grep -qx "installer=none" "$mc" && grep -qx "db=" "$mc"'
+check "root helper 0755" '[ "$(mode /usr/share/tlania/privileged/storage)" = -rwxr-xr-x ]'
+check "request handler /usr/libexec/tlania-storage/storage.sh 0755" '[ "$(mode /usr/libexec/tlania-storage/storage.sh)" = -rwxr-xr-x ]'
+check "units storage.path and storage.service in /usr/lib/systemd/system" \
+    'has /usr/lib/systemd/system/storage.path && has /usr/lib/systemd/system/storage.service'
+check "R8: no preset file" '! awk "{print \$3}" "$T/list" | grep -q "system-preset"'
+check "request directory not in the archive (tmpfiles.d creates it)" '! has /usr/share/tlania/storage/'
+check "tmpfiles.d: /usr/share/tlania/storage 1770 root:asterisk" \
+    'grep -Eq "^d /usr/share/tlania/storage 1770 root asterisk" "$T/root/usr/lib/tmpfiles.d/$P.conf"'
+check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|etc/init\.d)(/|$)"'
+check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
+check "module files are not executable" '! awk "\$1 ~ /^-..x/ && \$3 ~ /^\/var\/www\//" "$T/list" | grep -q .'
+check "copyright: DEP-5 with the bundled Facebox" \
+    'grep -q "^Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/" "$T/root/usr/share/doc/$P/copyright" && grep -q jquery1.facebox.js "$T/root/usr/share/doc/$P/copyright"'
 
-# --- spec: %files ---
-refute "%files: no /etc/systemd/system units" grep -q '/etc/systemd/system' <<<"$BODY"
-refute "%files: nothing in /usr/local" grep -q '/usr/local' <<<"$BODY"
-refute "%files: does not claim /var/www/html/modules/storage/*" grep -Eq 'modules/storage/\*' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq 'module_installer/\*' <<<"$FILES"
-check "%files: path unit in %{_unitdir}" grep -Fxq '%{_unitdir}/storage.path' <<<"$FILES"
-check "%files: service unit in %{_unitdir}" grep -Fxq '%{_unitdir}/storage.service' <<<"$FILES"
-check "%files: preset enabling storage.path" grep -Fxq '%{_presetdir}/90-tlania-storage.preset' <<<"$FILES"
-check "%files: owns the web module" grep -Fxq '/var/www/html/modules/storage' <<<"$FILES"
-check "%files: root helper 0755 root" grep -Fxq '%attr(0755, root, root) %{_datadir}/tlania/privileged/storage' <<<"$FILES"
-check "%files: request directory owned by the package, writable by asterisk" \
-    grep -Fxq '%dir %attr(1770, root, asterisk) %{_datadir}/tlania/storage' <<<"$FILES"
-check "%files: owns its module_installer directory only" \
-    grep -Fxq '/usr/share/tlania/module_installer/%{name}-%{version}-%{release}' <<<"$FILES"
-check "preset: enables storage.path" grep -Fxq 'enable storage.path' "$REPO/setup/usr/lib/systemd/system-preset/90-tlania-storage.preset"
+# --- maintainer scripts (R4, R5, R8) ---
+for s in postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || { bad "$s present"; continue; }
+    check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    check "$s: never runs the menu/DB tools (R5)" '! grep -qE "tlania-(menumerge|menuremove|dbprocess)|installer\.php" "$T/ctl/$s"'
+done
+check "postinst: enables storage.path (dh_installsystemd)" 'grep -q "deb-systemd-helper enable .storage.path" "$T/ctl/postinst"'
+check "postinst: starts storage.path on install, restarts it on upgrade" \
+    'grep -q "_dh_action=restart" "$T/ctl/postinst" && grep -q "_dh_action=start" "$T/ctl/postinst" && grep -q "deb-systemd-invoke \$_dh_action .storage.path" "$T/ctl/postinst"'
+check "postinst: storage.service is never started by dpkg" '! grep -qE "deb-systemd-invoke .*storage.service" "$T/ctl/postinst"'
+check "prerm: stops storage.path on remove" 'grep -qE "deb-systemd-invoke stop .*storage.path" "$T/ctl/prerm"'
+check "postrm: disables storage.path on remove/purge" 'grep -q "deb-systemd-helper.*storage.path" "$T/ctl/postrm"'
+check "no hand-written systemctl enable (R8)" '! grep -qE "systemctl (enable|preset)" "$T/ctl/postinst" "$T/ctl/postrm" "$T/ctl/prerm"'
+check "postrm handles every case of \$1 (R4)" \
+    'grep -q "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)" "$T/ctl/postrm"'
+check "postrm purge files the purge request and activates the trigger" \
+    'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
+check "postrm never names the spool" '! grep -q /var/spool/asterisk <(sed "/^#/d" "$T/ctl/postrm")'
+# postrm purge on a fake root: the request directory goes, a link planted inside it by asterisk
+# is not followed (its target survives), the spool is not touched; remove/upgrade change nothing
+fake() { # <action>
+    local r=$T/fake-$1; mkdir -p "$r/usr/share/tlania/storage" "$r/var/lib/tlania/modules" "$r/victim" "$r/spool"
+    : > "$r/victim/keep"; : > "$r/spool/recording.wav"; : > "$r/usr/share/tlania/storage/mount"
+    ln -s "$r/victim" "$r/usr/share/tlania/storage/evil"
+    sed -n '1,/^#DEBHELPER#/p' "$T/ctl/postrm" | sed -e "s|/usr/share/tlania/storage|$r/usr/share/tlania/storage|g" \
+        -e "s|/var/lib/tlania/modules|$r/var/lib/tlania/modules|g" -e 's|command -v dpkg-trigger|false|' > "$r/postrm"
+    sh "$r/postrm" "$1" || echo error
+    echo "dir=$([ -e "$r/usr/share/tlania/storage" ] && echo kept || echo gone)" \
+        "victim=$([ -f "$r/victim/keep" ] && echo kept || echo gone)" \
+        "spool=$([ -f "$r/spool/recording.wav" ] && echo kept || echo gone)" \
+        "request=$([ -f "$r/var/lib/tlania/modules/$P.purge" ] && echo yes || echo no)"
+}
+check "postrm purge: request directory deleted, planted link not followed, spool untouched" \
+    '[ "$(fake purge)" = "dir=gone victim=kept spool=kept request=yes" ]'
+for a in remove upgrade; do
+    check "postrm $a: nothing deleted" '[ "$(fake $a)" = "dir=kept victim=kept spool=kept request=no" ]'
+done
 
 # --- units ---
-check "storage.service: runs the libexec handler" \
-    grep -Fxq 'ExecStart=/usr/libexec/tlania-storage/storage.sh' "$UNITS/storage.service"
-refute "storage.service: no shell wrapper" grep -q '/bin/sh -c' "$UNITS/storage.service"
-check "storage.path: watches the request directory" grep -Fxq 'PathChanged=/usr/share/tlania/storage/' "$UNITS/storage.path"
+check "storage.service: runs the libexec handler" 'grep -Fxq "ExecStart=/usr/libexec/tlania-storage/storage.sh" "$UNITS/storage.service"'
+check "storage.service: no shell wrapper" '! grep -q "/bin/sh -c" "$UNITS/storage.service"'
+check "storage.service: static (no [Install], started by storage.path)" '! grep -q "^\[Install\]" "$UNITS/storage.service"'
+check "storage.path: watches the request directory" 'grep -Fxq "PathChanged=/usr/share/tlania/storage/" "$UNITS/storage.path"'
+check "storage.path: WantedBy=multi-user.target" 'grep -Fxq "WantedBy=multi-user.target" "$UNITS/storage.path"'
 
 # --- menu.xml ---
-check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
+check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
 
-# --- scripts de shell ---
-for f in "$REPO/setup/usr/share/tlania/privileged/storage" "$REPO/setup/usr/libexec/tlania-storage/storage.sh"; do
-    check "bash -n ${f#"$REPO"/}" bash -n "$f"
-    refute "${f#"$REPO"/}: no eval" grep -Eq '(^|[^a-z_])eval[[:space:]]' "$f"
-    refute "${f#"$REPO"/}: no sed -i" grep -Eq 'sed[[:space:]]+-i' "$f"
-    refute "${f#"$REPO"/}: no chown user.group syntax" grep -Eq 'chown[[:space:]]+(-R[[:space:]]+)?asterisk\.asterisk' "$f"
+# --- shell scripts ---
+for f in "$top/setup/usr/share/tlania/privileged/storage" "$top/setup/usr/libexec/tlania-storage/storage.sh"; do
+    n=${f#"$top"/}
+    check "bash -n $n" 'bash -n "$f"'
+    check "$n: no eval" '! grep -Eq "(^|[^a-z_])eval[[:space:]]" "$f"'
+    check "$n: no sed -i" '! grep -Eq "sed[[:space:]]+-i" "$f"'
+    check "$n: no chown user.group syntax" '! grep -Eq "chown[[:space:]]+(-R[[:space:]]+)?asterisk\.asterisk" "$f"'
 done
 
-# --- fuentes del módulo ---
-refute "module: no shell execution (exec, system, passthru, shell_exec, popen)" \
-    grep -rEq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)[[:space:]]*\(' --include=*.php "$MOD"
-refute "module: no -list helper option" grep -rq -- '-list' --include=*.php "$MOD"
-for f in $(find "$MOD" "$REPO/tests" -name '*.php' -o -name '*.lang' 2>/dev/null); do
-    check "php -l ${f#"$REPO"/}" php -l "$f"
-done
+# --- module sources ---
+check "module: no shell execution (exec, system, passthru, shell_exec, popen)" \
+    '! grep -rEq "(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen)[[:space:]]*\(" --include=*.php "$MOD"'
+check "module: no -list helper option" '! grep -rq -- -list --include=*.php "$MOD"'
+while IFS= read -r f; do
+    check "php -l ${f#"$top"/}" 'php -l "$f"'
+done < <(find "$MOD" "$top/tests" \( -name '*.php' -o -name '*.lang' \) 2>/dev/null | sort)
 if command -v node >/dev/null 2>&1; then
-    check "node --check jquery2.javascript.js" node --check "$MOD/themes/default/js/jquery2.javascript.js"
+    check "node --check jquery2.javascript.js" 'node --check "$MOD/themes/default/js/jquery2.javascript.js"'
 fi
-
-if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
-[ "$fails" -eq 0 ]
+finish

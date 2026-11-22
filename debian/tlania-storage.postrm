@@ -1,0 +1,32 @@
+#!/bin/sh
+# postrm of tlania-storage (R4, R5, D40). remove and upgrade keep everything (the framework
+# pass takes the menu out on remove). purge deletes the request directory that tmpfiles.d
+# created and asks the framework pass to drop the module record. The spool mounted on
+# /var/spool/asterisk is never unmounted or touched. Nothing else is assumed installed here
+# (R4): literal paths only.
+set -e
+
+case "$1" in
+    purge)
+        # a concrete path under the root-owned /usr/share/tlania: rm never follows the links
+        # asterisk can plant inside the directory
+        rm -rf /usr/share/tlania/storage
+        # purge request for the tlania-framework pass (D40: data only on purge)
+        if [ -d /var/lib/tlania/modules ]; then
+            : > /var/lib/tlania/modules/tlania-storage.purge
+            if command -v dpkg-trigger >/dev/null 2>&1; then
+                dpkg-trigger --no-await /usr/share/tlania/module_installer || true
+            fi
+        fi
+        ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

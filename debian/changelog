@@ -1,0 +1,15 @@
+tlania-storage (4.0.0.8) trixie; urgency=medium
+
+  * First Debian package (Phase 15, T15.4d). Version 4.0.0.8 continues the
+    RPM numbering (last RPM: 4.0.0-7, decision D24).
+  * Menu through the tlania-framework dpkg trigger (module.conf, D25); the
+    module has no database.
+  * storage.path through dh_installsystemd: enabled and started on install,
+    restarted on upgrade, stopped and disabled on remove (the three
+    %systemd_* cases); the preset file is dropped (R8).
+  * /usr/share/tlania/storage (requests of the web module, 1770
+    root:asterisk) is created by tmpfiles.d instead of the RPM %attr; purge
+    deletes it and never touches the spool mounted on /var/spool/asterisk.
+  * Obsoletes/Provides of issabel-storage dropped (R3).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000

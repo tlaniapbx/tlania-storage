@@ -52,6 +52,36 @@ solicitudes con comandos simulados en el `PATH`, sin tocar discos ni `/etc/fstab
 `bash tests/packaging_test.sh`.
 
 
+Paquete Debian (rama `debian13`)
+----
+
+En Debian 13 el módulo se publica como el paquete `tlania-storage` (`all`, versión `4.0.0.8`,
+que continúa la numeración del RPM 4.0.0-7). El directorio `debian/` vive junto al código
+(formato `3.0 (native)`).
+
+- **Menú:** el paquete instala `/usr/share/tlania/module_installer/tlania-storage/` (`menu.xml`,
+  `module.conf`) y el activador de dpkg de `tlania-framework` añade el menú `storage` bajo
+  `system`; al quitar el paquete se borra. El módulo no tiene bases de datos.
+- **Unidades:** `dh_installsystemd` habilita e inicia `storage.path` en la instalación, la
+  reinicia en cada actualización y la detiene y deshabilita al quitar el paquete (el archivo
+  *preset* del RPM ya no existe). `storage.service` es estática: solo la inicia `storage.path`.
+- **Peticiones:** `/usr/share/tlania/storage` (1770 `root:asterisk`) lo crea `tmpfiles.d`;
+  `purge` lo borra sin seguir enlaces y nunca toca el *spool* montado en `/var/spool/asterisk`.
+- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlania-system`, `parted`,
+  `dosfstools`, `e2fsprogs`, `rsync`, `gawk` y `udev`.
+
+Construcción e instalación (necesita los paquetes de Tlania de los que depende):
+
+    sudo apt-get build-dep ./
+    dpkg-buildpackage -us -uc -b
+    sudo apt-get install ../tlania-storage_4.0.0.8_all.deb
+
+**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` (campos de control,
+contenido, unidades y scripts del mantenedor del `.deb`; el `postrm purge` se ejecuta sobre una
+raíz falsa con un enlace plantado). `tests/deb_lifecycle_test.sh` recorre instalación,
+actualización, retirada y purga; necesita systemd como PID 1 (contenedor
+`tlania/base:deb13-clean`), por eso la CI lo salta.
+
 License
 ----
 

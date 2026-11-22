@@ -1,2 +1,0 @@
-# El módulo storage necesita el vigilante de peticiones en cada arranque.
-enable storage.path

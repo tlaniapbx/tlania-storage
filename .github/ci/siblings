@@ -1,0 +1,3 @@
+tlania-config_helpers  # Depends: tlania-config-helpers (platform layer, D42)
+tlania-framework       # Depends: tlania-framework (module trigger, D25)
+tlania-system          # Depends: tlania-system (parent menu "system", ACL tables)
