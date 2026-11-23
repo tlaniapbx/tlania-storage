@@ -1,3 +1,10 @@
+tlania-storage (4.0.0.9) trixie; urgency=medium
+
+  * Maintainer is the official project identity (FX-51); Homepage, Vcs and
+    Source fields point at github.com/tlaniapbx.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:26 +0000
+
 tlania-storage (4.0.0.8) trixie; urgency=medium
 
   * First Debian package (Phase 15, T15.4d). Version 4.0.0.8 continues the
