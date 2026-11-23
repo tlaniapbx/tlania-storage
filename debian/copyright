@@ -3,7 +3,7 @@ Upstream-Name: tlania-storage
 Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-storage
 Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
- License of the component (RPM License field kept): GPL-2.0-only AND GPL-3.0-or-later.
+ License of the component: GPL-2.0-only AND GPL-3.0-or-later.
  Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
  "version 3 ... or any later version" header are GPL-3.0-or-later. Nothing was
  relicensed: every file keeps its original license and copyright header.
