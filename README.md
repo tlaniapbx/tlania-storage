@@ -1,91 +1,78 @@
-```
-  ___               _          _ 
- |_ _|___ ___  __ _| |__   ___| |
-  | |/ __/ __|/ _` | '_ \ / _ \ |
-  | |\__ \__ \ (_| | |_) |  __/ |
- |___|___/___/\__,_|_.__/ \___|_|
-```
+<p align="center">
+  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+</p>
 
-Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
+<h1 align="center">Almacenamiento de Tlania</h1>
 
-Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
+<p align="center">
+  <strong>Guarda grabaciones y buzones en un disco USB o tarjeta SD.</strong><br>
+  Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
+  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+</p>
 
-Storage
+> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
+> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
+> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
+> bienvenidos.
+
+<p align="center">
+  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+</p>
+
+## ¿Qué es?
+
+**Almacenamiento** permite usar un disco USB o una tarjeta SD como espacio para las
+grabaciones y el correo de voz de la central.
+
+## ¿Qué permite hacer?
+
+- **Ver los discos** USB y tarjetas SD conectados.
+- **Preparar un disco:** particionar y formatear (FAT o EXT4).
+- **Usarlo para la central:** las grabaciones y el correo de voz pasan a ese medio.
+- Funciona con cualquier disco USB o tarjeta SD.
+
+## Dentro de Tlania
+
+Aparece en el menú Sistema de la consola web.
+
+Como todo Tlania, habla español de México de serie: los mensajes de voz que escuchan quienes
+llaman los pone **Tania**, la mascota del proyecto (ver [tlania-sounds-es-mx](https://github.com/tlaniapbx/tlania-sounds-es-mx)).
+
+## Cómo obtenerlo
+
+Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o con la
+**instalación por red** sobre un Debian 13 recién instalado; las instrucciones, descargas y el
+manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
+navegador y se mantiene al día con las actualizaciones del sistema.
+
+## Sobre qué funciona
+
+Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
+**PHP 8.4** y **MariaDB**.
+
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
+y **1.0.0** será la primera estable; los detalles están en el README de
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
+
+## Basado en Issabel 5
+
+Este componente continúa el trabajo de **Issabel 5**. Se conservan las licencias y los avisos
+de autoría del software original; el proyecto se renovó para una plataforma actual y lleva
+ahora el nombre de Tlania.
+
+## El proyecto Tlania
+
+Almacenamiento de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
+web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
+telefonía, las voces de Tania y la distribución completa con su instalador y su manual
+([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licencia
 ----
 
-Módulo de almacenamiento: lista los discos USB y tarjetas SD, los particiona y formatea (FAT o
-EXT4) y monta uno de ellos como spool de Asterisk (`/var/spool/asterisk`), de modo que las
-grabaciones y el correo de voz quedan en ese medio.
-
-Modernización (rama `modernization`)
-----
-
-Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + Asterisk 24**, junto con los forks
-`framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`. Funciona con
-cualquier disco USB o tarjeta SD, no solo con el hardware de Tlania.
-
-- **Empaquetado:** las unidades `storage.path` y `storage.service` van en `%{_unitdir}`, se
-  habilitan con un preset y se manejan con las macros de systemd; el procesador de solicitudes
-  queda en `/usr/libexec/tlania-storage/storage.sh` (nada en `/usr/local`). Dependencias de
-  EL10: `parted`, `dosfstools`, `e2fsprogs`, `rsync`, `util-linux`, `systemd-udev` e
-  `tlania-framework >= 5.0.0-7`. El RPM es dueño del directorio de solicitudes
-  `/usr/share/tlania/storage` (`root:asterisk`, 0770) y solo de sus propios archivos.
-- **PHP 8.5:** sin el operador de comillas invertidas ni cadenas de shell: `udevadm` e
-  `tlania-helper` se ejecutan con `proc_open` y un arreglo de argumentos. La interfaz pedía
-  `-list` al helper (ahora `-l`); el uso del disco sale de `disk_total_space()` /
-  `disk_free_space()`.
-- **Seguridad:** el nombre del dispositivo se valida con
-  `^(sd[a-z]+[0-9]*|mmcblk[0-9]+(p[0-9]+)?)$` en la interfaz, en el procesador de solicitudes y
-  en el helper de root. El helper solo actúa sobre discos USB o SD que no contienen el sistema
-  (`/`, `/boot`, `/usr`, `/var`, `/home` ni swap), formatea solo con `vfat` o `ext4`, lee
-  `blkid -o export` sin evaluarlo y reescribe `/etc/fstab` filtrando por el punto de montaje
-  exacto, con respaldo en `/etc/fstab.tlania-storage.bak` y entradas `UUID=`. Antes de montar
-  copia el spool actual con `rsync` (conserva dueños en ext4/xfs). Formatear, montar y desmontar
-  exigen POST con token CSRF, y la salida se escapa. El archivo de error se escribe con un
-  archivo nuevo renombrado en su lugar (nunca a través de un enlace simbólico).
-- **Correcciones:** la primera partición de una tarjeta SD es `mmcblkNp1`; los montajes FAT
-  conservan el uid/gid de `asterisk` tras reiniciar y, con SELinux activo, llevan la etiqueta del
-  spool (`context=`, `asterisk_spool_t`) en lugar de `dosfs_t`.
-
-**Pruebas:** `php tests/storage_test.php`, `bash tests/helper_test.sh` (helper y procesador de
-solicitudes con comandos simulados en el `PATH`, sin tocar discos ni `/etc/fstab`) y
-`bash tests/packaging_test.sh`.
-
-
-Paquete Debian (rama `debian13`)
-----
-
-En Debian 13 el módulo se publica como el paquete `tlania-storage` (`all`, versión `4.0.0.8`,
-que continúa la numeración del RPM 4.0.0-7). El directorio `debian/` vive junto al código
-(formato `3.0 (native)`).
-
-- **Menú:** el paquete instala `/usr/share/tlania/module_installer/tlania-storage/` (`menu.xml`,
-  `module.conf`) y el activador de dpkg de `tlania-framework` añade el menú `storage` bajo
-  `system`; al quitar el paquete se borra. El módulo no tiene bases de datos.
-- **Unidades:** `dh_installsystemd` habilita e inicia `storage.path` en la instalación, la
-  reinicia en cada actualización y la detiene y deshabilita al quitar el paquete (el archivo
-  *preset* del RPM ya no existe). `storage.service` es estática: solo la inicia `storage.path`.
-- **Peticiones:** `/usr/share/tlania/storage` (1770 `root:asterisk`) lo crea `tmpfiles.d`;
-  `purge` lo borra sin seguir enlaces y nunca toca el *spool* montado en `/var/spool/asterisk`.
-- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlania-system`, `parted`,
-  `dosfstools`, `e2fsprogs`, `rsync`, `gawk` y `udev`.
-
-Construcción e instalación (necesita los paquetes de Tlania de los que depende):
-
-    sudo apt-get build-dep ./
-    dpkg-buildpackage -us -uc -b
-    sudo apt-get install ../tlania-storage_4.0.0.8_all.deb
-
-**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/packaging_test.sh` (campos de control,
-contenido, unidades y scripts del mantenedor del `.deb`; el `postrm purge` se ejecuta sobre una
-raíz falsa con un enlace plantado). `tests/deb_lifecycle_test.sh` recorre instalación,
-actualización, retirada y purga; necesita systemd como PID 1 (contenedor
-`tlania/base:deb13-clean`), por eso la CI lo salta.
-
-License
-----
-
-GPLv2 or Later
+GPLv2 o posterior. Texto oficial del aviso de licencia:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
@@ -101,13 +88,28 @@ GPLv2 or Later
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-### jQuery 3 (noviembre 2026)
+Ver también `LICENSE`, `NOTICE` y las cabeceras de cada archivo.
 
-Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). facebox parchado para funcionar con jQuery 3.
+Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
+sus versiones y licencias, está en `THIRD_PARTY.md`.
 
-Créditos y licencia
+Aviso sobre terceros
 ----
 
-Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver el archivo `LICENSE`, la etiqueta `License` del paquete y las cabeceras de cada archivo).
+Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
+respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
+registradas de Digium, Inc.
 
-La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+Créditos
+----
+
+Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
+Este repositorio conserva las licencias y los avisos de copyright del software original.
+
+Tlania es desarrollada por **Evert Daniel Romero Garrido**
+([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+
+Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
+**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
+actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
+migración desde Issabel 5 y la documentación.
