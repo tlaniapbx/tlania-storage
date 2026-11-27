@@ -1,3 +1,11 @@
+tlania-storage (4.0.0.10) trixie; urgency=medium
+
+  * Spanish title for the storage devices page. New test
+    tests/lang_es_coverage_test.php fails when a string the page passes to
+    _tr() has no Spanish entry.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
+
 tlania-storage (4.0.0.9) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and

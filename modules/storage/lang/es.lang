@@ -46,5 +46,6 @@ $arrLangModule=array(
 "Could not format" => "No se pudo formatear",
 "Could not queue the request" => "No se pudo encolar la solicitud",
 "Invalid action" => "Acción inválida",
+"Storage Devices" => "Dispositivos de almacenamiento",
 );
 ?>
