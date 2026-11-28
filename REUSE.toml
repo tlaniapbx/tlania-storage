@@ -106,3 +106,14 @@ path = [
 ]
 precedence = "closest"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# --- File moved from IssabelFoundation/storage without a notice of its own (decision S21).
+# Upstream README (IssabelFoundation/storage master feb237d, section License): "GPLv2 or Later", quoting
+# "either version 2 of the License, or (at your option) any later version".
+[[annotations]]
+path = [
+  "setup/usr/lib/systemd/system/storage.service",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
