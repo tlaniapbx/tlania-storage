@@ -15,3 +15,7 @@ Nothing was relicensed: every file keeps its original license and copyright head
 License text: LICENSE.
 Third-party components bundled in this repository and their licenses:
 THIRD_PARTY.md.
+
+Acknowledgements: this component builds on the work of the Issabel Foundation, PaloSanto Solutions (Elastix), the FreePBX and Asterisk projects and their contributors, and bundles third-party components listed in THIRD_PARTY.md: Facebox (Chris Wanstrath).
+
+Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.

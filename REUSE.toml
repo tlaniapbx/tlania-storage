@@ -1,0 +1,108 @@
+version = 1
+
+# REUSE.toml: covers only files that carry no SPDX tag. precedence = "closest": a tag inside
+# a file always wins; this file never overrides a file header. Generated from the evidence
+# named in each block (see COPYRIGHT.md, THIRD_PARTY.md, docs/legal/PROVENANCE.md).
+# LicenseRef-Tlania-Unresolved = license not determined; no license is granted or implied. No license is
+# assigned to a file only because of a repository-level label (NOTICE, README, debian/copyright).
+
+# vendored: own notice 'Licensed under the MIT' (js)
+[[annotations]]
+path = [
+  "modules/storage/themes/default/css/facebox.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2007, 2008 Chris Wanstrath"
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice 'Licensed under the MIT' (js)
+[[annotations]]
+path = [
+  "modules/storage/themes/default/js/jquery1.facebox.js",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# media: no license evidence per file (MEDIA-LICENSE-COMPLIANCE.md; never assigned automatically)
+[[annotations]]
+path = [
+  "docs/images/cenefa-greca-escalonada-01.webp",
+  "docs/images/tlania-logo.webp",
+  "modules/storage/images/b.png",
+  "modules/storage/images/bl.png",
+  "modules/storage/images/br.png",
+  "modules/storage/images/closelabel.gif",
+  "modules/storage/images/loading.gif",
+  "modules/storage/images/storage1.png",
+  "modules/storage/images/tl.png",
+  "modules/storage/images/tr.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# no license statement in the file (S19: no header, no license assigned)
+[[annotations]]
+path = [
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/siblings",
+  ".github/ci/skip",
+  ".github/workflows/deb13.yml",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "README.md",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-storage.install",
+  "debian/tlania-storage.lintian-overrides",
+  "debian/tlania-storage.postrm",
+  "debian/tlania-storage.tmpfiles",
+  "menu.xml",
+  "module.conf",
+  "modules/storage/help/en.hlp",
+  "modules/storage/help/es.hlp",
+  "modules/storage/themes/default/css/style.css",
+  "modules/storage/themes/default/js/jquery2.javascript.js",
+  "setup/usr/lib/systemd/system/storage.path",
+  "setup/usr/lib/systemd/system/storage.service",
+  "setup/usr/libexec/tlania-storage/storage.sh",
+  "tests/deb_lifecycle_test.sh",
+  "tests/helper_test.sh",
+  "tests/lang_es_coverage_test.php",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+  "tests/packaging_test.sh",
+  "tests/storage_noselinux_test.sh",
+  "tests/storage_test.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# no license statement in the file (S19: no header, no license assigned)
+[[annotations]]
+path = [
+  "NOTICE",
+  "tests/no_issabel/keep.txt",
+]
+precedence = "closest"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# own notice: 'subject to the General Public License (GPL) Version 2' with no later-version clause (S19); non-standard wording pending legal review
+[[annotations]]
+path = [
+  "COPYRIGHT.md",
+  "docs/legal/PROVENANCE.md",
+  "modules/storage/configs/default.conf.php",
+  "modules/storage/lang/en.lang",
+  "modules/storage/lang/es.lang",
+]
+precedence = "closest"
+SPDX-License-Identifier = "GPL-2.0-only"

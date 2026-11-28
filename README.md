@@ -72,7 +72,7 @@ telefonía, las voces de Tania y la distribución completa con su instalador y s
 Licencia
 ----
 
-GPLv2 o posterior. Texto oficial del aviso de licencia:
+GPL Versión 2 (GPL-2.0-only): es lo que dicen las cabeceras de los archivos ("subject to the General Public License (GPL) Version 2"); ver `NOTICE` y `COPYRIGHT.md`. El texto siguiente es el aviso estándar del apéndice de la GPL, no la cabecera de los archivos de este repositorio:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
