@@ -4,14 +4,14 @@ tlania-storage (4.0.0.10) trixie; urgency=medium
     tests/lang_es_coverage_test.php fails when a string the page passes to
     _tr() has no Spanish entry.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
 
 tlania-storage (4.0.0.9) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:26 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:26 +0000
 
 tlania-storage (4.0.0.8) trixie; urgency=medium
 
@@ -27,4 +27,4 @@ tlania-storage (4.0.0.8) trixie; urgency=medium
     deletes it and never touches the spool mounted on /var/spool/asterisk.
   * Obsoletes/Provides of the old package name dropped (R3).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
