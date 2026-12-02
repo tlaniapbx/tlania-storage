@@ -23,7 +23,7 @@
 /*
  * Prueba de regresión del port del módulo storage a PHP 8.5 y EL10.
  *
- * Covered:
+ * Cubre:
  *  - nombres de dispositivo: solo sdX[N] y mmcblkN[pM] (anclados, sin salto de línea
  *    final); sistemas de archivos para format: vfat y ext4.
  *  - vectores de argumentos para el helper de root ("-l", no "-list") y udevadm;

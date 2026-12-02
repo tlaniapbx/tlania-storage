@@ -18,17 +18,17 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2034,SC2016  # FSTAB/SPOOL/... are read by the sourced helper; eval checks
-# Pin of the SELinux calls of the storage helper (Phase 14, T14.6): on a host without the
-# SELinux tools (Debian: no restorecon, semanage, getenforce, selinuxenabled, matchpathcon)
-# every action ends with the same exit code as on a host that has them, prints nothing on
-# stderr and writes the same fstab line, minus the SELinux mount context.
-# The helper runs with a PATH made only of argv-recording stubs (disk tools, mount, rsync,
-# systemctl, id) and links to the few real text tools it needs, so no SELinux tool of the
-# test host can be found. fstab, the spool and the staging directory live in a temporary
-# directory (the helper is sourced and FSTAB, SPOOL, STAGE_PARENT are pointed there).
+# shellcheck disable=SC2034,SC2016  # FSTAB/SPOOL/... las lee el ayudante cargado con source; las verificaciones usan eval
+# Fija el comportamiento de las llamadas a SELinux del ayudante de storage: en un equipo sin las
+# herramientas de SELinux (Debian: sin restorecon, semanage, getenforce, selinuxenabled, matchpathcon)
+# cada acción termina con el mismo código de salida que en un equipo que las tiene, no imprime nada en
+# stderr y escribe la misma línea de fstab, sin el contexto de montaje de SELinux.
+# El ayudante se ejecuta con un PATH formado solo por stubs que registran argv (herramientas de disco, mount, rsync,
+# systemctl, id) y enlaces a las pocas herramientas de texto reales que necesita, de modo que no se pueda
+# encontrar ninguna herramienta de SELinux del equipo de pruebas. fstab, el spool y el directorio de preparación viven en un
+# directorio temporal (el ayudante se carga con source y FSTAB, SPOOL, STAGE_PARENT apuntan allí).
 #
-# Usage: bash tests/storage_noselinux_test.sh   (exit 1 on any FAIL)
+# Uso: bash tests/storage_noselinux_test.sh   (termina con 1 ante cualquier FAIL)
 #        STORAGE_REPO=<other copy> bash tests/storage_noselinux_test.sh
 set -u
 
@@ -46,15 +46,15 @@ BASH_BIN=$(command -v bash)
 
 SCRATCH=$(mktemp -d)
 trap 'rm -rf -- "$SCRATCH"' EXIT
-STUBS=$SCRATCH/stubs   # recording stubs, always on PATH
-SEL=$SCRATCH/selinux   # stubs of the SELinux tools, on PATH only for the "with" runs
-TOOLS=$SCRATCH/tools   # real text tools
+STUBS=$SCRATCH/stubs   # stubs que registran las llamadas, siempre en el PATH
+SEL=$SCRATCH/selinux   # stubs de las herramientas de SELinux, en el PATH solo para las ejecuciones "with"
+TOOLS=$SCRATCH/tools   # herramientas de texto reales
 mkdir -p "$STUBS" "$SEL" "$TOOLS"
 export STUB_LOG=$SCRATCH/calls.log
 export STUB_TABLE=$SCRATCH/table.tsv
 
-# Stub: records "name args" and prints the answer of the last table row whose first column
-# equals "name args" (columns: key, exit code, printf %b text); no row: exit 0, no output.
+# Stub: registra "nombre args" y imprime la respuesta de la última fila de la tabla cuya primera columna
+# es igual a "nombre args" (columnas: clave, código de salida, texto para printf %b); sin fila: salida 0, sin salida impresa.
 cat >"$STUBS/_stub" <<EOF
 #!$BASH_BIN
 name=\${0##*/}
@@ -106,8 +106,8 @@ usb_disk() {
     answer "matchpathcon -n $SCRATCH/spool" 0 'system_u:object_r:asterisk_spool_t:s0\n'
 }
 
-# run <with|without> <case> args...: the helper, sourced, with the PATH of the mode; sets RC,
-# ERR (stderr text) and FSTAB_OUT
+# run <with|without> <caso> args...: el ayudante, cargado con source, con el PATH del modo; establece RC,
+# ERR (texto de stderr) y FSTAB_OUT
 run() {
     local mode=$1 setup=$2 path
     shift 2
@@ -146,14 +146,14 @@ check_case() { # name setup args...
     ok "$name: same exit code without SELinux tools ($rc_with)" [ "$RC" = "$rc_with" ]
     ok "$name: nothing on stderr without SELinux tools" [ -z "$ERR" ]
     ok "$name: no stderr with the tools either (reference run)" [ -z "$err_with" ]
-    # the only expected difference: the vfat mount context, which needs matchpathcon
+    # la única diferencia esperada: el contexto de montaje vfat, que necesita matchpathcon
     ok "$name: same fstab line, minus the SELinux context" \
         [ "$FSTAB_OUT" = "${fstab_with//,context=system_u:object_r:asterisk_spool_t:s0/}" ]
     local sel_calls
     sel_calls=$(grep -Ec "^($(IFS='|'; echo "${SELINUX_TOOLS[*]}")) " <<<"$calls_with")
     ok "$name: reference run reached the SELinux tools ($sel_calls calls)" [ "$sel_calls" -gt 0 ]
-    # (the staging directory has a random mktemp name; the system-disk probes run in a
-    # pipeline, so their order varies: compare sorted lists)
+    # (el directorio de preparación tiene un nombre aleatorio de mktemp; las sondas de discos del sistema se ejecutan en
+    # una tubería, así que su orden varía: se comparan listas ordenadas)
     local norm='s/,context=[^ ]*//; s/tlania-storage\.[A-Za-z0-9]*/tlania-storage.X/g'
     ok "$name: same disk commands with and without the tools" \
         [ "$(grep -Ev "^($(IFS='|'; echo "${SELINUX_TOOLS[*]}")) " <<<"$calls_with" | sed "$norm" | sort)" = \
@@ -169,7 +169,7 @@ ok "mount ext4 without SELinux: exit 0, spool chowned" eval '[ "$RC" -eq 0 ] && 
 check_case "umount" mounted -a umount -d sdb1
 ok "umount without SELinux: exit 0, spool unmounted" eval '[ "$RC" -eq 0 ] && grep -Fxq "umount -- $SCRATCH/spool" <<<"$CALLS"'
 
-# refused input: same exit code (1), still no command and no SELinux tool reached
+# entrada rechazada: mismo código de salida (1), sigue sin ejecutarse ningún comando ni alcanzarse ninguna herramienta de SELinux
 run without none -a mount -d 'sdb1;id'
 ok "hostile device without SELinux tools: exit 1, no command" eval '[ "$RC" -eq 1 ] && [ -z "$CALLS" ]'
 

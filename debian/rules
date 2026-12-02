@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
-# tlania-storage: PHP module, a root helper, its request handler and units; nothing to compile.
-# The repository tests run in CI (.github/ci/deb13.sh), never during the package build.
+# tlania-storage: módulo PHP, un ayudante que corre como root, su manejador de solicitudes y unidades; no hay nada que compilar.
+# Las pruebas del repositorio se ejecutan en CI (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 PKG := debian/tlania-storage
 
@@ -10,13 +10,13 @@ PKG := debian/tlania-storage
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# storage.path is enabled and started on install, restarted on upgrade, stopped and disabled
-# on remove; storage.service is a static oneshot that storage.path starts (never by dpkg)
+# storage.path se habilita e inicia en la instalación, se reinicia en la actualización y se detiene y deshabilita
+# en remove; storage.service es un oneshot estático que inicia storage.path (nunca dpkg)
 override_dh_installsystemd:
 	dh_installsystemd storage.path
 
-# dh_fixperms keeps stray x bits on data files: modules are data, the helper and the
-# request handler must run
+# dh_fixperms conserva bits x sobrantes en archivos de datos: los módulos son datos; el ayudante y el
+# manejador de solicitudes deben poder ejecutarse
 execute_after_dh_fixperms:
 	find $(PKG)/var/www/html/modules $(PKG)/usr/share/tlania/module_installer -type f -exec chmod 0644 {} +
 	chmod 0755 $(PKG)/usr/share/tlania/privileged/storage $(PKG)/usr/libexec/tlania-storage/storage.sh

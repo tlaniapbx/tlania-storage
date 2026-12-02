@@ -2,7 +2,7 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tlania-storage
 Upstream-Contact: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-storage
-Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
+Comment: Generado a partir de LICENSE, NOTICE y THIRD_PARTY.md del repositorio.
  License of the component: GPL-2.0-only AND GPL-3.0-or-later.
  Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
  "version 3 ... or any later version" header are GPL-3.0-or-later. Nothing was
