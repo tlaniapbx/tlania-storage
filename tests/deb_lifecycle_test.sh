@@ -18,24 +18,24 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text later, in eval (variables are read there)
-# Install, upgrade, remove, reinstall and purge of the tlania-storage .deb on a booted Debian 13
-# system (systemd as PID 1, root, apt able to reach a Debian mirror): T15.4d Verify.
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# Instalación, actualización, remove, reinstalación y purga del .deb de tlania-storage en un Debian 13
+# iniciado (systemd como PID 1, root, apt con acceso a un espejo de Debian).
 #
-#   TLANIA_DEB_DIR=<dir with the .deb files> tests/deb_lifecycle_test.sh
+#   TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/deb_lifecycle_test.sh
 #
-# Destructive for the system it runs on: run it only in a throwaway container started from
-# tlania/base:deb13-clean (listed in .github/ci/skip: the CI container has no systemd as PID 1).
-# tlania-config-helpers, tlania-framework and tlania-system come from $TLANIA_DEB_DIR/siblings
-# when they are not installed. Asserts:
-# - install: menu merged by the framework pass, record written; storage.path enabled and active,
-#   storage.service static and inactive; /usr/share/tlania/storage 1770 root:asterisk
-#   (tmpfiles.d); a request the web user drops there is handled by storage.service;
-# - upgrade (same .deb reinstalled): storage.path restarted (new MainPID not needed: active),
-#   still enabled;
-# - remove: storage.path stopped and disabled, menu gone, request directory kept;
-# - purge: request directory deleted (a link planted inside by asterisk is not followed),
-#   record gone, a file in the spool untouched.
+# Destructiva para el sistema donde se ejecuta: ejecútela solo en un contenedor desechable iniciado desde
+# tlania/base:deb13-clean (listada en .github/ci/skip: el contenedor de CI no tiene systemd como PID 1).
+# tlania-config-helpers, tlania-framework y tlania-system provienen de $TLANIA_DEB_DIR/siblings
+# cuando no están instalados. Verifica:
+# - instalación: menú fusionado por la fase del framework, registro escrito; storage.path habilitado y activo,
+#   storage.service estático e inactivo; /usr/share/tlania/storage 1770 root:asterisk
+#   (tmpfiles.d); una solicitud que el usuario web deja ahí la atiende storage.service;
+# - actualización (el mismo .deb reinstalado): storage.path reiniciado (no se requiere un MainPID nuevo: activo),
+#   sigue habilitado;
+# - remove: storage.path detenido y deshabilitado, menú retirado, directorio de solicitudes conservado;
+# - purge: directorio de solicitudes eliminado (no se sigue un enlace plantado dentro por asterisk),
+#   registro eliminado, un archivo del spool intacto.
 set -u
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
@@ -62,7 +62,7 @@ for f in "$D"/siblings/tlania-config-helpers_*.deb "$D"/siblings/tlania-framewor
     [ -f "$f" ] && sibs="$sibs $f"
 done
 
-# --- install ---
+# --- instalación ---
 apt-get -qq update > "$T/update.log" 2>&1 || true
 apt-get -y -q install $sibs "$deb" > "$T/install.log" 2>&1; rc=$?
 check "apt-get install resolves every dependency (rc=$rc)" '[ $rc = 0 ]'
@@ -76,13 +76,13 @@ check "storage.path active" 'systemctl is-active -q storage.path'
 check "storage.service static" '[ "$(systemctl is-enabled storage.service)" = static ]'
 check "request directory root:asterisk 1770 (tmpfiles.d)" '[ "$(stat -c "%U:%G %a" $REQ)" = "root:asterisk 1770" ]'
 check "no preset file installed (R8)" '[ ! -e /usr/lib/systemd/system-preset/90-tlania-storage.preset ]'
-# an invalid request from the web user is consumed by storage.service and answered with "error"
+# una solicitud inválida del usuario web la consume storage.service y la responde con "error"
 runuser -u asterisk -- sh -c "printf 'bogus' > $REQ/mount"
 for i in $(seq 1 20); do [ -e $REQ/mount ] || break; sleep 0.5; done
 check "storage.path triggers storage.service on a request (request consumed)" '[ ! -e $REQ/mount ]'
 check "invalid request answered in $REQ/error, owned by asterisk" '[ "$(stat -c %U $REQ/error)" = asterisk ]'
 
-# --- upgrade: the same .deb again takes the upgrade path ---
+# --- actualización: el mismo .deb de nuevo toma la ruta de actualización ---
 t0=$(systemctl show -p ActiveEnterTimestampMonotonic --value storage.path)
 sleep 1
 dpkg -i "$deb" > "$T/upgrade.log" 2>&1; rc=$?
@@ -92,7 +92,7 @@ check "upgrade: storage.path restarted ($t0 -> $t1)" '[ "$t1" -gt "$t0" ]'
 check "upgrade: storage.path enabled and active" 'systemctl is-enabled -q storage.path && systemctl is-active -q storage.path'
 check "upgrade: menu kept" '[ "$(menu)" = 1 ]'
 
-# --- remove ---
+# --- remoción ---
 dpkg -r $P > "$T/remove.log" 2>&1; rc=$?
 check "remove succeeds (rc=$rc)" '[ $rc = 0 ]'
 check "remove: storage.path stopped" '! systemctl is-active -q storage.path'
@@ -100,7 +100,7 @@ check "remove: storage.path disabled" '! [ -e /etc/systemd/system/multi-user.tar
 check "remove: storage menu gone" '[ "$(menu)" = 0 ]'
 check "remove: request directory kept until purge" '[ -d $REQ ]'
 
-# --- purge, with a link planted by asterisk inside the request directory and a spool file ---
+# --- purge, con un enlace plantado por asterisk dentro del directorio de solicitudes y un archivo del spool ---
 mkdir -p /root/victim /var/spool/asterisk; : > /root/victim/keep; : > /var/spool/asterisk/lifecycle-seed.wav
 ln -s /root/victim $REQ/evil
 dpkg --purge $P > "$T/purge.log" 2>&1; rc=$?
