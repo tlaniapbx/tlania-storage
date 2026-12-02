@@ -1,39 +1,61 @@
-# Copyright and authorship: tlania-storage
+# Copyright - tlania-storage
 
-This file records who holds the copyright in this repository. It is factual and short; it is not
-legal advice and it is not a certification of legal compliance. Rules: `docs/legal/COPYRIGHT-POLICY.md`
-in tlania-distro. Original notices are never removed or replaced.
+Este documento no constituye asesoría legal ni una certificación de cumplimiento legal. Los datos
+provienen de las cabeceras de los archivos, de `NOTICE`, de `THIRD_PARTY.md` y del historial de git;
+los valores desconocidos se escriben `NOASSERTION`.
 
-## Holders per component
+Tlania PBX es un proyecto independiente de código abierto basado en Issabel 5. Los avisos de
+copyright originales se conservan sin cambios en cada archivo (el origen de este repositorio está
+descrito en `docs/legal/PROVENANCE.md`). El titular del crédito de Tlania es Evert Daniel Romero
+Garrido <tlaniapbx@gmail.com>; se registra solo para modificaciones propias verificadas o para
+archivos originales, nunca para código de origen externo (*upstream*).
 
-| Component | Holder | Basis |
+## Titulares por componente
+
+| Componente | Titular | Base |
 |---|---|---|
-| Original module code and setup files (`modules/`, `setup/`) | Palosanto Solutions S.A. (Elastix heritage); Issabel Foundation and contributors | Original notices kept verbatim in the file headers: 2018 (Issabel Foundation) |
-| Tlania modifications | Evert Daniel Romero Garrido <tlaniapbx@gmail.com> | `Modifications Copyright (C) 2026` lines, added only to the 3 files with verified Tlania changes (the Storage module (`modules/storage`)) |
-| Debian packaging, CI, tests, documentation (`debian/`, `.github/`, `tests/`, `docs/`) | Evert Daniel Romero Garrido <tlaniapbx@gmail.com> | Written for Tlania (git history); license pending owner decision |
-| UI images and help screenshots | Issabel Foundation and contributors (heritage); per-file origin unverified | `media-inventory.csv` in tlania-distro; NOASSERTION |
+| Código original de los módulos y archivos de instalación (`modules/`, `setup/`) | Palosanto Solutions S.A. (herencia de Elastix); Issabel Foundation and contributors | Avisos originales conservados sin cambios en las cabeceras de los archivos: 2018 (Issabel Foundation) |
+| Modificaciones de Tlania | Evert Daniel Romero Garrido <tlaniapbx@gmail.com> | Líneas `Modifications Copyright (C) 2026`, añadidas solo a los 3 archivos con cambios verificados de Tlania (el módulo Storage (`modules/storage`)) |
+| Empaquetado de Debian, CI, pruebas y documentación (`debian/`, `.github/`, `tests/`, `docs/`) | Evert Daniel Romero Garrido <tlaniapbx@gmail.com> | Escritos para Tlania (historial de git); licencia pendiente de decisión del propietario |
+| Imágenes de la interfaz y capturas de la ayuda | Issabel Foundation and contributors (herencia); origen por archivo sin verificar | `media-inventory.csv` en tlania-distro; NOASSERTION |
 
-## Vendored third-party components
+## Original y trabajo de Tlania
 
-Each keeps its own copyright and license (see `THIRD_PARTY.md`).
+- Los archivos con encabezado de Elastix/Issabel lo conservan sin cambios. 6 archivos llevan el aviso «subject to the General Public License (GPL) Version 2» (sin cláusula de versión posterior); el texto de ese aviso determina el identificador (`GPL-2.0-only`).
+- Los archivos modificados para Tlania llevan además el bloque de modificación de Tlania y las etiquetas SPDX añadidas por `tools/license-audit`.
+- `LICENSE` es el texto de la GPL versión 3 (29 de junio de 2007).
+- Los avisos de copyright, los autores, los titulares y los avisos de licencia originales se conservan sin cambios; no se quitó ni se reemplazó ninguno.
+- El crédito de Tlania se añade solo para modificaciones verificadas o archivos originales, nunca para código heredado.
+- El texto de la cabecera de cada archivo determina su licencia; las etiquetas de `LICENSE`, `NOTICE`, `README.md` y `debian/copyright` no la sustituyen.
+- Los componentes de terceros conservan sus propios titulares y licencias (ver `THIRD_PARTY.md`).
 
-| Component | Holder | License | Path |
+## Componentes de terceros incluidos
+
+Cada uno conserva su propio copyright y licencia (ver `THIRD_PARTY.md`).
+
+| Componente | Titular | Licencia | Ruta |
 |---|---|---|---|
-| Facebox 1.2 | Chris Wanstrath | MIT (own notice) | `modules/storage/themes/default/{js/jquery1.facebox.js,css/facebox.css}` |
+| Facebox 1.2 | Chris Wanstrath | MIT (aviso propio) | `modules/storage/themes/default/{js/jquery1.facebox.js,css/facebox.css}` |
 
-## Original and modified code
+## Archivos sin licencia determinada
 
-- Files that carry an Elastix/Issabel header keep it verbatim. 6 files carry the notice "subject to the General Public License (GPL) Version 2" (no later-version clause); per decision S19 that text decides the identifier (`GPL-2.0-only`).
-- Files that were modified for Tlania additionally carry the Tlania modification block and SPDX tags added by `tools/license-audit`.
-- Files without any license statement are mapped in `REUSE.toml` to `LicenseRef-Tlania-Unresolved`; no license is assigned to them by this file.
-- `LICENSE` is the text of the GPL version 3 (29 June 2007).
+Los archivos sin cabecera de licencia se asignan en `REUSE.toml` a `LicenseRef-Tlania-Unresolved`:
+la licencia no está determinada y ese marcador no concede ninguna licencia. El registro de casos
+pendientes está en `reports/license-audit/unresolved-licenses.csv`, en el repositorio
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro).
 
-## Pending (see tlania-distro `reports/license-audit/unresolved-licenses.csv`)
+El logotipo y el arte de `docs/images/` no tienen licencia ni autor documentados: el titular
+declarado es Evert Daniel Romero Garrido y la licencia no está determinada.
 
-- Files without a header, including Tlania-written files: license to be decided by the owner (a GPL-3.0-or-later choice is not available inside a GPL-2.0-only combined work).
-- Non-standard header wording ("subject to the General Public License (GPL) Version 2") needs legal review to confirm it means GPL-2.0-only.
-- Images: origin and license per file unverified.
+- Archivos sin cabecera, incluidos los escritos por Tlania: la licencia la decidirá el propietario (no es posible elegir GPL-3.0-or-later dentro de una obra combinada GPL-2.0-only).
+- El texto no estándar del encabezado («subject to the General Public License (GPL) Version 2») necesita revisión legal para confirmar que significa GPL-2.0-only.
+- Imágenes: el origen y la licencia por archivo no están verificados.
 
-## File inherited without a notice of its own
+La distribución Tlania deriva de Issabel (Issabel Foundation and contributors), que a su vez deriva
+de Elastix (PaloSanto Solutions S.A.); issabelPBX deriva de FreePBX 2.x. El linaje se conserva en
+`NOTICE`. El nombre y el logotipo de Tlania, como marca, no están licenciados por la concesión de
+derechos de autor.
 
-`setup/usr/lib/systemd/system/storage.service` is the upstream `setup/etc/systemd/system/storage.service` moved to the Debian path, with no notice inside. It is attributed to "Issabel Foundation and contributors" under `GPL-2.0-or-later`, the grant stated in the README of IssabelFoundation/storage (master feb237d, section License: "GPLv2 or Later"). The mapping lives in `REUSE.toml`. This is an engineering conclusion, not legal advice, and it is listed for legal review.
+## Archivo heredado sin aviso propio
+
+`setup/usr/lib/systemd/system/storage.service` es el archivo original `setup/etc/systemd/system/storage.service` movido a la ruta de Debian, sin ningún aviso en su interior. Se atribuye a «Issabel Foundation and contributors» bajo `GPL-2.0-or-later`, la concesión que indica el README de IssabelFoundation/storage (master feb237d, sección License: «GPLv2 or Later»). La asignación está en `REUSE.toml`. Es una conclusión técnica, no asesoría legal, y está señalada para revisión legal.

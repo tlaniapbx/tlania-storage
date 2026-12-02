@@ -1,17 +1,18 @@
-# Third-party components
+# Componentes de terceros
 
-Code written by others and bundled (vendored) in this repository. Each component keeps its own
-license; the license file or header named here is the authority. Versions and licenses are read
-from the files themselves; "not stated" means the bundled file does not say it.
+Código escrito por otros e incluido (vendorizado) en este repositorio. Cada componente conserva su
+propia licencia; la autoridad es el archivo de licencia o la cabecera que se nombra aquí. Las
+versiones y las licencias se leen de los propios archivos; «not stated» significa que el archivo
+incluido no la declara.
 
-| Component | Version | License | Path |
+| Componente | Versión | Licencia | Path |
 |---|---|---|---|
-| Facebox | 1.2 | MIT (header of `jquery1.facebox.js`; `facebox.css` carries no notice and is covered by the same component) | `modules/storage/themes/default/js/jquery1.facebox.js`, `modules/storage/themes/default/css/facebox.css` |
+| Facebox | 1.2 | MIT (cabecera de `jquery1.facebox.js`; `facebox.css` no lleva aviso y se cubre con el mismo componente) | `modules/storage/themes/default/js/jquery1.facebox.js`, `modules/storage/themes/default/css/facebox.css` |
 
-## Notes for review
+## Notas
 
-- **Images:** the UI icons and help screenshots are inherited Issabel/Elastix material with no per-file notice; their license is NOASSERTION (`media-inventory.csv` in tlania-distro) and `REUSE.toml` maps them to `LicenseRef-Tlania-Unresolved`.
+- **Imágenes:** los iconos de la interfaz y las capturas de la ayuda son material heredado de Issabel/Elastix sin aviso por archivo; su licencia es NOASSERTION (`media-inventory.csv` en tlania-distro) y `REUSE.toml` las asigna a `LicenseRef-Tlania-Unresolved`.
 
-## Cross-check
+## Verificación cruzada
 
-The repository has no `LICENSE*` or `COPYING*` file other than the root `LICENSE`.
+El repositorio no tiene ningún archivo `LICENSE*` ni `COPYING*` aparte del `LICENSE` de la raíz.
