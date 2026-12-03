@@ -1,3 +1,10 @@
+tlania-storage (4.0.0.11) trixie; urgency=medium
+
+  * Rebuild for Tlania 0.1.0 alpha.4: license metadata, comment and documentation
+    updates made on main since alpha.3. No functional change is intended.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Wed, 02 Dec 2026 22:36:14 -0600
+
 tlania-storage (4.0.0.10) trixie; urgency=medium
 
   * Spanish title for the storage devices page. New test
