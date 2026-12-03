@@ -1,7 +1,7 @@
 #!/bin/sh
-# postrm de tlania-storage. remove y upgrade conservan todo (la fase del framework
+# postrm de tlania-storage. remove y upgrade conservan todo (el procesamiento de módulos del framework
 # retira el menú en remove). purge elimina el directorio de solicitudes que creó tmpfiles.d
-# y pide a la fase del framework que descarte el registro del módulo. El spool montado en
+# y pide al procesamiento de módulos del framework que descarte el registro del módulo. El spool montado en
 # /var/spool/asterisk nunca se desmonta ni se toca. No se supone que nada más esté instalado aquí:
 # solo rutas literales.
 set -e
@@ -11,7 +11,7 @@ case "$1" in
         # una ruta concreta bajo /usr/share/tlania, propiedad de root: rm nunca sigue los enlaces
         # que asterisk pueda plantar dentro del directorio
         rm -rf /usr/share/tlania/storage
-        # solicitud de purga para la fase del framework tlania-framework (los datos se eliminan solo al purgar)
+        # solicitud de purga para el procesamiento de módulos de tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-storage.purge
             if command -v dpkg-trigger >/dev/null 2>&1; then

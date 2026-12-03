@@ -28,7 +28,7 @@
 # tlania/base:deb13-clean (listada en .github/ci/skip: el contenedor de CI no tiene systemd como PID 1).
 # tlania-config-helpers, tlania-framework y tlania-system provienen de $TLANIA_DEB_DIR/siblings
 # cuando no están instalados. Verifica:
-# - instalación: menú fusionado por la fase del framework, registro escrito; storage.path habilitado y activo,
+# - instalación: menú fusionado por el procesamiento de módulos del framework, registro escrito; storage.path habilitado y activo,
 #   storage.service estático e inactivo; /usr/share/tlania/storage 1770 root:asterisk
 #   (tmpfiles.d); una solicitud que el usuario web deja ahí la atiende storage.service;
 # - actualización (el mismo .deb reinstalado): storage.path reiniciado (no se requiere un MainPID nuevo: activo),
