@@ -261,5 +261,24 @@ section('device list', function () {
     check('used bytes of / is known', storageUsedBytes('/') >= 0);
 });
 
+section('SIS-008: empty table message', function () use ($module) {
+    $own = 'No external drives connected. Only USB and microSD drives are listed.';
+    check('storageEmptyGridMessage() exists', function_exists('storageEmptyGridMessage'));
+    if (!function_exists('storageEmptyGridMessage')) return;
+    $generic = 'Ningún registro coincide con el criterio de filtrado seleccionado';
+    $grid = "<table><tr><td>Ningún registro</td></tr><tbody>\n<tr>\n<td class=\"table_data\" colspan=\"5\" align=\"center\">$generic</td>\n</tr></tbody></table>";
+    $out = storageEmptyGridMessage($grid, $generic, 'No hay unidades <externas> conectadas');
+    check('generic filter message replaced in the empty row', strpos($out, $generic) === FALSE
+        && strpos($out, 'align="center">No hay unidades &lt;externas&gt; conectadas</td>') !== FALSE, $out);
+    check('rest of the grid untouched', str_replace('No hay unidades &lt;externas&gt; conectadas', $generic, $out) === $grid);
+    $rows = "<td class=\"table_data\">sdb</td>";
+    check('grid with rows unchanged', storageEmptyGridMessage($rows, $generic, 'x') === $rows);
+    $idx = file_get_contents("$module/index.php");
+    check('index.php: message used only when there are no drives', preg_match('/if \(\$total == 0\)\s*\$html = storageEmptyGridMessage\(\$html, _tr\(\'No records match the filter criteria\'\), _tr\(\'' . preg_quote($own, '/') . '\'\)\);/', $idx) === 1);
+    $arrLangModule = array();
+    include "$module/lang/es.lang";
+    check('es.lang translates the empty message', isset($arrLangModule[$own]) && $arrLangModule[$own] !== $own);
+});
+
 echo ($failures == 0) ? "ALL PASS\n" : "$failures FAILED\n";
 exit($failures == 0 ? 0 : 1);

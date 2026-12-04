@@ -189,7 +189,10 @@ function list_storage_devices($smarty, $module_name, $local_templates_dir, $erro
         $contenidoModulo .= "<div class='alert alert-danger'>".nl2br(storageHtml($error))."</div>";
     }
 
-    $contenidoModulo .= $oGrid->fetchGrid($arrGrid, $arrData);
+    $html = $oGrid->fetchGrid($arrGrid, $arrData);
+    // sin unidades la tabla mostraría el aviso de filtro de la rejilla, que parece un error
+    if ($total == 0) $html = storageEmptyGridMessage($html, _tr('No records match the filter criteria'), _tr('No external drives connected. Only USB and microSD drives are listed.'));
+    $contenidoModulo .= $html;
 
     $csrf = storageCsrfInput();
 

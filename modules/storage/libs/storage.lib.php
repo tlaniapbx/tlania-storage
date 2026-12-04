@@ -84,6 +84,19 @@ function storageHtml($s)
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
+/*
+ * Cambia el aviso genérico de la tabla vacía de paloSantoGrid («ningún registro coincide
+ * con el filtro») por el texto propio del módulo, ya escapado. Solo toca la celda de la
+ * fila vacía; cualquier otro HTML queda igual.
+ */
+function storageEmptyGridMessage($html, $generic, $message)
+{
+    $cell = 'align="center">'.$generic.'</td>';
+    $pos = strpos($html, $cell);
+    if ($pos === FALSE) return $html;
+    return substr_replace($html, 'align="center">'.storageHtml($message).'</td>', $pos, strlen($cell));
+}
+
 /* Acción solicitada por el formulario: format, mount, umount o NULL (listado). */
 function storageRequestedAction(array $post)
 {
