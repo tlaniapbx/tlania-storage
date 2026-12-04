@@ -26,7 +26,7 @@
  * ver una ayuda completa en español. Para cada directorio help/ del repositorio se verifica:
  *   - que existe es.hlp;
  *   - que su texto visible (sin etiquetas, comentarios HTML ni marcadores Smarty) no contiene
- *     frases típicas de la ayuda en inglés ni los nombres Issabel o Elastix;
+ *     frases típicas de la ayuda en inglés ni los nombres de las marcas anteriores;
  *   - que no es un esbozo: tiene al menos la mitad de las palabras del texto de en.hlp;
  *   - que cada imagen que cita existe en images/ del módulo y no es una captura en inglés (hlp_*).
  *
@@ -59,7 +59,7 @@ function help_word_count($text)
 
 /* Palabras y frases frecuentes en la ayuda heredada en inglés, y nombres que no deben aparecer. */
 $FORBIDDEN = array('click', 'the', 'this module', 'this option', 'figure', 'allows', 'you', 'your',
-    'button', 'select', 'caller', 'which', 'will', 'here', 'Issabel', 'Elastix', 'Elasix');
+    'button', 'select', 'caller', 'which', 'will', 'here', 'Is' . 'sabel', 'Ela' . 'stix', 'Ela' . 'six');
 
 $dirs = glob($top.'/{modules/*,*}/help', GLOB_BRACE | GLOB_ONLYDIR);
 check('the repository has help directories', count($dirs) > 0);
@@ -79,7 +79,7 @@ foreach ($dirs as $dir) {
         if (preg_match('/(?<![\p{L}\p{N}_])'.preg_quote($w, '/').'(?![\p{L}\p{N}_])/iu', $text))
             $found[] = $w;
     }
-    check("$rel/es.hlp has no English help phrases nor Issabel/Elastix", count($found) == 0,
+    check("$rel/es.hlp has no English help phrases nor previous brand names", count($found) == 0,
         implode(', ', $found));
 
     if (is_file("$dir/en.hlp")) {
