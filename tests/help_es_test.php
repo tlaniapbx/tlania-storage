@@ -28,7 +28,10 @@
  *   - que su texto visible (sin etiquetas, comentarios HTML ni marcadores Smarty) no contiene
  *     frases típicas de la ayuda en inglés ni los nombres de las marcas anteriores;
  *   - que no es un esbozo: tiene al menos la mitad de las palabras del texto de en.hlp;
- *   - que cada imagen que cita existe en images/ del módulo y no es una captura en inglés (hlp_*).
+ *   - que cada imagen que cita existe en images/ del módulo y no es una captura en inglés (hlp_*);
+ *   - que cada imagen que cita es una captura de Tlania: REUSE.toml la atribuye a Tlania
+ *     (tlaniapbx@gmail.com) y no a los autores de las capturas heredadas;
+ *   - que muestra al menos una captura cuando en.hlp muestra alguna.
  *
  * Uso: php tests/help_es_test.php   (termina con 1 ante cualquier FAIL)
  */
@@ -60,6 +63,21 @@ function help_word_count($text)
 /* Palabras y frases frecuentes en la ayuda heredada en inglés, y nombres que no deben aparecer. */
 $FORBIDDEN = array('click', 'the', 'this module', 'this option', 'figure', 'allows', 'you', 'your',
     'button', 'select', 'caller', 'which', 'will', 'here', 'Is' . 'sabel', 'Ela' . 'stix', 'Ela' . 'six');
+
+/* Titular que REUSE.toml asigna a cada ruta (la última anotación que la cita gana). */
+function reuse_holders($file)
+{
+    $holders = array();
+    if (!is_file($file)) return $holders;
+    foreach (preg_split('/^\[\[annotations\]\]\s*$/m', file_get_contents($file)) as $block) {
+        if (!preg_match('/^path\s*=\s*(\[[^\]]*\]|"[^"]*")/m', $block, $p)) continue;
+        $who = preg_match('/^SPDX-FileCopyrightText\s*=\s*(.+)$/m', $block, $c) ? $c[1] : '';
+        preg_match_all('/"([^"]+)"/', $p[1], $paths);
+        foreach ($paths[1] as $path) $holders[$path] = $who;
+    }
+    return $holders;
+}
+$HOLDERS = reuse_holders($top.'/REUSE.toml');
 
 $dirs = glob($top.'/{modules/*,*}/help', GLOB_BRACE | GLOB_ONLYDIR);
 check('the repository has help directories', count($dirs) > 0);
@@ -93,7 +111,13 @@ foreach ($dirs as $dir) {
         $path = dirname($dir).'/images/'.$img;
         check("$rel/es.hlp image $img exists", is_file($path));
         check("$rel/es.hlp image $img is not an English screenshot", !preg_match('/^(.*\/)?hlp_/', $img));
+        $key = substr($path, strlen($top) + 1);
+        $holder = isset($HOLDERS[$key]) ? $HOLDERS[$key] : '';
+        check("$rel/es.hlp image $img is a Tlania screenshot", strpos($holder, 'tlaniapbx@gmail.com') !== FALSE,
+            $holder === '' ? 'not in REUSE.toml' : $holder);
     }
+    if (is_file("$dir/en.hlp") && preg_match('/<img\b/i', file_get_contents("$dir/en.hlp")))
+        check("$rel/es.hlp shows a screenshot", count($m[1]) > 0);
 }
 
 echo ($fails == 0) ? "OK\n" : "$fails FAIL\n";
