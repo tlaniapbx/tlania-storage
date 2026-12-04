@@ -119,3 +119,12 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "Issabel Foundation and contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Screenshot of the Spanish web help, cropped from the Tlania manual captures (own work).
+[[annotations]]
+path = [
+  "modules/storage/images/es_storage1.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
