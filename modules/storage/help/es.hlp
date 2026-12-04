@@ -7,7 +7,18 @@
 
 <h1>{$node_name}</h1>
 
-<p>Almacenamiento</p>
+<p>La opción "Almacenamiento" del menú "Sistema" muestra las unidades extraíbles conectadas al servidor, como memorias USB y tarjetas microSD en el hardware compatible con Tlania. Desde aquí puede formatear una unidad o montarla como área de spool, para que las grabaciones de llamadas y los mensajes de voz se guarden en ella.</p>
+
+<p>La tabla "Dispositivos de almacenamiento" muestra, para cada unidad, el dispositivo, su capacidad, el espacio usado ("sin montar" si todavía no se monta), el tipo de sistema de archivos y las acciones disponibles. Si no hay unidades conectadas, verá el aviso "No hay unidades externas conectadas".</p>
+
+<h2>Formatear una unidad</h2>
+<p>Haga clic en "Formatear", elija el tipo de sistema de archivos (FAT o EXT4) y haga clic en "FORMATEAR Y BORRAR DATOS". Atención: se borra todo lo que contiene la unidad y no se puede deshacer.</p>
+
+<h2>Montar una unidad para grabaciones</h2>
+<p>Haga clic en "Montar" y luego en "Montar como Spool/Grabaciones". A partir de ese momento, las grabaciones y los mensajes de voz se guardan en la unidad.</p>
+
+<h2>Quitar una unidad</h2>
+<p>Antes de desconectar una unidad montada, haga clic en "Desmontar" y luego en "Quitar de forma segura". Así evita perder grabaciones o mensajes de voz.</p>
 
 </body>
 </html>

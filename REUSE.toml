@@ -74,6 +74,7 @@ path = [
   "setup/usr/lib/systemd/system/storage.service",
   "setup/usr/libexec/tlania-storage/storage.sh",
   "tests/deb_lifecycle_test.sh",
+  "tests/help_es_test.php",
   "tests/helper_test.sh",
   "tests/lang_es_coverage_test.php",
   "tests/no_external_endpoints_test.sh",
