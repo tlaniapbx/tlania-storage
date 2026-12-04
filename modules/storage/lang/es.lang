@@ -47,5 +47,6 @@ $arrLangModule=array(
 "Could not queue the request" => "No se pudo encolar la solicitud",
 "Invalid action" => "Acción inválida",
 "Storage Devices" => "Dispositivos de almacenamiento",
+"No external drives connected. Only USB and microSD drives are listed." => "No hay unidades externas conectadas. Aquí solo se listan unidades USB y microSD.",
 );
 ?>
