@@ -24,6 +24,7 @@ precedence = "closest"
 SPDX-License-Identifier = "MIT"
 
 # media: no license evidence per file (MEDIA-LICENSE-COMPLIANCE.md; never assigned automatically)
+# UL-058 13.8: estas imágenes de facebox las cubre la anotación MIT del final del archivo, que prevalece.
 [[annotations]]
 path = [
   "modules/storage/images/b.png",
@@ -175,3 +176,21 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, terceros incluidos (2026-12-04); registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8.
+# Imágenes de facebox (Chris Wanstrath y Kyle Neath): idénticas byte a byte a b.png, bl.png, br.png, closelabel.gif,
+# tl.png, tr.png y src/loading.gif del historial de github.com/defunkt/facebox; su LICENSE y la cabecera de
+# facebox.js («Licensed under the MIT») dan la licencia MIT. Va al final para prevalecer sobre el marcador.
+[[annotations]]
+path = [
+  "modules/storage/images/b.png",
+  "modules/storage/images/bl.png",
+  "modules/storage/images/br.png",
+  "modules/storage/images/closelabel.gif",
+  "modules/storage/images/loading.gif",
+  "modules/storage/images/tl.png",
+  "modules/storage/images/tr.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2007-2010 Chris Wanstrath, Kyle Neath"
+SPDX-License-Identifier = "MIT"

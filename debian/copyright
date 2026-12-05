@@ -24,6 +24,17 @@ Files: modules/storage/themes/default/js/jquery1.facebox.js
 Copyright: 2007, 2008 Chris Wanstrath
 License: Expat
 
+Files: modules/storage/images/b.png
+       modules/storage/images/bl.png
+       modules/storage/images/br.png
+       modules/storage/images/tl.png
+       modules/storage/images/tr.png
+       modules/storage/images/closelabel.gif
+       modules/storage/images/loading.gif
+Copyright: 2007-2010 Chris Wanstrath, Kyle Neath
+License: Expat
+Comment: Imágenes de facebox 1.3 (github.com/defunkt/facebox), idénticas byte a byte a las del origen.
+
 License: Expat
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
