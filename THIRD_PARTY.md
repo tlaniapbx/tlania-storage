@@ -12,7 +12,7 @@ incluido no la declara.
 
 ## Notas
 
-- **Imágenes:** los iconos de la interfaz y las capturas de la ayuda no llevan aviso por archivo; `REUSE.toml` registra su licencia según las decisiones de UL-058. Las imágenes de facebox son de terceros y llevan la licencia MIT de su origen (UL-058, `AUDIT-REPORT.md` 13.8 de tlania-distro).
+- **Imágenes:** los iconos de la interfaz y las capturas de la ayuda no llevan aviso por archivo; `REUSE.toml` registra su licencia según las decisiones del propietario. Las imágenes de facebox son de terceros y llevan la licencia MIT de su origen (`AUDIT-REPORT.md` 13.8 de tlania-distro).
 
 ## Verificación cruzada
 

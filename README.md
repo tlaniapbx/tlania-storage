@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-horizontal-fondo-oscuro-640.png">
+    <img src="docs/images/logo-horizontal-640.png" alt="Logotipo de Tlania PBX: emblema de la T con greca y el nombre TLANIA PBX" width="420">
+  </picture>
 </p>
 
 <h1 align="center">Almacenamiento de Tlania</h1>
@@ -16,7 +19,7 @@
 > bienvenidos.
 
 <p align="center">
-  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+  <img src="docs/images/greca_escalonada_piramide.png" alt="" width="820">
 </p>
 
 ## ¿Qué es?
@@ -69,6 +72,16 @@ sistema y más), el motor de telefonía, las voces de Tania y la distribución c
 instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sobre este repositorio
+
+Este repositorio contiene el módulo de la consola web (`modules/storage`), los archivos de
+instalación del sistema (`setup/`, entre ellos el auxiliar que prepara los discos), el
+empaquetado (`debian/`) y las pruebas (`tests/`). Produce un solo paquete Debian,
+`tlania-storage`. Las pruebas son scripts PHP y bash que no requieren discos reales; la
+integración continua las ejecuta con `.github/ci/deb13.sh` sobre Debian 13 y los pasos para
+correrlas en su equipo están en [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar un problema,
+abra un caso en los [Issues](https://github.com/tlaniapbx/tlania-storage/issues) del repositorio.
 
 ## Licencia
 
