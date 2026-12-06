@@ -105,7 +105,7 @@ gone = [f for f in REMAINING if f not in marker]
 check(f"only the {len(REMAINING)} listed files keep the {MARKER} placeholder ({len(marker)} found)",
       not extra and not gone, [f"unexpected: {f}" for f in extra] + [f"no longer a placeholder: {f}" for f in gone])
 
-art = [f for f in untagged if re.fullmatch(r"docs/images/[^/]+\.webp", f)]
+art = [f for f in untagged if re.fullmatch(r"docs/images/[^/]+\.(webp|png)", f)]
 bad = [f for f in art if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]
 check(f"D-D: {len(art)} brand art files in docs/images resolve to CC-BY-SA-4.0 held by Tlania", not bad,
       [f"{f}: {resolved(f)}" for f in bad])
