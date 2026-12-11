@@ -1,5 +1,5 @@
-shellcheck      # tests/packaging_test.sh (maintainer scripts of the .deb)
-php8.4-cli      # php -l and the PHP tests
+shellcheck      # tests/packaging_test.sh (scripts del mantenedor del .deb)
+php8.4-cli      # php -l y las pruebas en PHP
 php8.4-xml      # menu.xml check (simplexml) and the module tests
 php8.4-sqlite3  # PDO SQLite in the module tests
 python3         # tests/no_issabel_test.sh
