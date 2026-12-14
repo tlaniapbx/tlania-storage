@@ -18,7 +18,7 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# TXT-003: el icono de cierre de Facebox debe llevar el título en español ("Cerrar"), no "close".
+# El icono de cierre de Facebox debe llevar el título en español ("Cerrar"), no "close".
 set -u
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 JS=$REPO/modules/storage/themes/default/js/jquery1.facebox.js
