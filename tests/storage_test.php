@@ -261,7 +261,7 @@ section('device list', function () {
     check('used bytes of / is known', storageUsedBytes('/') >= 0);
 });
 
-section('SIS-008: empty table message', function () use ($module) {
+section('empty table message', function () use ($module) {
     $own = 'No external drives connected. Only USB and microSD drives are listed.';
     check('storageEmptyGridMessage() exists', function_exists('storageEmptyGridMessage'));
     if (!function_exists('storageEmptyGridMessage')) return;
